@@ -421,6 +421,13 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
                 "App.Theme.Leanback.Blue.OLED.Browse",
                 "App.Theme.Leanback.Blue.Preferences",
                 mContext));
+        // Apple TV–leaning Leanback skin (Phase 1): resources + registration only
+        mColorSchemes.add(new ColorScheme(
+                R.string.color_scheme_apple_tv,
+                "App.Theme.AppleTv.Player",
+                "App.Theme.AppleTv.Browse",
+                "App.Theme.AppleTv.Preferences",
+                mContext));
     }
 
     private void restoreState() {

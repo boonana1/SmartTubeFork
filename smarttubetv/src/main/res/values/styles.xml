@@ -248,4 +248,39 @@
         <item name="cardSelectedBackground">@color/card_selected_background_white_grey</item>
     </style>
     <!--  End Color scheme: Dark Blue (OLED)  -->
+
+    <!--  Color scheme: Apple TV (Leanback skin; lookbook reference, not pixel-lock)  -->
+    <style name="App.Theme.AppleTv.Player" parent="App.Theme.Leanback.Player">
+        <item name="playbackProgressPrimaryColor">@color/scheme_apple_tv_accent</item>
+        <item name="playbackProgressSecondaryColor">@color/scheme_apple_tv_accent_light</item>
+        <item name="playbackControlsIconHighlightColor">@color/scheme_apple_tv_accent</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.AppleTv</item>
+        <item name="shelfBackground">@color/scheme_apple_tv_shelf_background</item>
+        <item name="cardDefaultBackground">@color/scheme_apple_tv_card_background</item>
+        <item name="cardSelectedBackground">@color/scheme_apple_tv_card_selected</item>
+        <item name="android:colorAccent" tools:targetApi="21">@color/scheme_apple_tv_accent</item>
+    </style>
+    <style name="App.Theme.AppleTv.Browse" parent="App.Theme.Leanback.Browse">
+        <item name="android:windowBackground">@color/scheme_apple_tv_shelf_background</item>
+        <item name="brandColor">@color/scheme_apple_tv_background</item>
+        <item name="brandAccentColor">@color/scheme_apple_tv_accent</item>
+        <item name="cardProgressStyle">@style/ProgressBarHorizontal.AppleTv</item>
+        <item name="shelfBackground">@color/scheme_apple_tv_shelf_background</item>
+        <item name="cardDefaultBackground">@color/scheme_apple_tv_card_background</item>
+        <item name="cardSelectedBackground">@color/scheme_apple_tv_card_selected</item>
+        <item name="appLogo">@mipmap/app_logo_semi_grey</item>
+        <item name="android:colorAccent" tools:targetApi="21">@color/scheme_apple_tv_accent</item>
+    </style>
+    <style name="App.Theme.AppleTv.Preferences" parent="App.Theme.Leanback.Preferences">
+        <item name="android:colorPrimary" tools:targetApi="21">@color/scheme_apple_tv_background</item>
+        <item name="android:colorAccent" tools:targetApi="21">@color/scheme_apple_tv_accent</item>
+    </style>
+    <style name="App.Theme.AppleTv.GuidedStep" parent="App.Theme.Leanback.GuidedStep">
+        <item name="android:windowBackground">@color/scheme_apple_tv_shelf_background</item>
+        <item name="shelfBackground">@color/scheme_apple_tv_shelf_background</item>
+    </style>
+    <style name="ProgressBarHorizontal.AppleTv" parent="@android:style/Widget.ProgressBar.Horizontal">
+        <item name="android:progressDrawable">@drawable/progress_bar_apple_tv</item>
+    </style>
+    <!--  End Color scheme: Apple TV  -->
 </resources>

@@ -125,6 +125,9 @@
     <dimen name="activity_horizontal_margin">16dp</dimen>
     <dimen name="activity_vertical_margin">16dp</dimen>
 
+    <!-- Apple TV skin: scheme-local dimens only (do not override global lb_* here) -->
+    <dimen name="scheme_apple_tv_progress_corner_radius">2dp</dimen>
+
     <!-- Tooltip MOD: extracted private values -->
     <dimen name="tooltip_corner_radius_mod">20dp</dimen>
     <dimen name="tooltip_horizontal_padding_mod">16dp</dimen>

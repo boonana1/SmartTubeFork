@@ -46,6 +46,16 @@
     <color name="scheme_blue_background">#33B5E5</color>
     <color name="scheme_blue_background_dark">#207EA1</color>
 
+    <!-- Apple TV–leaning TV skin (calm dark surfaces + system-blue accent + strong focus) -->
+    <color name="scheme_apple_tv_background">#1C1C1E</color>
+    <color name="scheme_apple_tv_background_dark">#000000</color>
+    <color name="scheme_apple_tv_shelf_background">#000000</color>
+    <color name="scheme_apple_tv_card_background">#2C2C2E</color>
+    <color name="scheme_apple_tv_card_selected">#FFFFFF</color>
+    <color name="scheme_apple_tv_accent">#0A84FF</color>
+    <color name="scheme_apple_tv_accent_light">#64B5FF</color>
+    <color name="scheme_apple_tv_accent_soft">#990A84FF</color>
+
     <!-- Vineyard -->
     <color name="black_87pc">#77000000</color>
     <color name="primary_dark">#00796B</color>
