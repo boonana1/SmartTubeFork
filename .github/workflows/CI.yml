@@ -4,14 +4,16 @@ on:
   push:
     branches:
       - master
-      # Skin overlay branches stay off master; still need lint/assemble
+      # Skin stays off master: feature + long-lived integration lines
       - 'skin/**'
       - 'cursor/skin-*'
+      - 'cursor/skin-m-*'
   pull_request:
+    # Do not use master as a skin PR base; target cursor/skin-m-* (or skin/**)
     branches:
-      - master
       - 'skin/**'
       - 'cursor/skin-*'
+      - 'cursor/skin-m-*'
   workflow_dispatch:
 
 jobs:
