@@ -2,7 +2,16 @@ name: Build Debug APK
 
 on:
   push:
-    branches: [ "master" ]
+    branches:
+      - master
+      # Skin overlay branches stay off master; still need lint/assemble
+      - 'skin/**'
+      - 'cursor/skin-*'
+  pull_request:
+    branches:
+      - master
+      - 'skin/**'
+      - 'cursor/skin-*'
   workflow_dispatch:
 
 jobs:
