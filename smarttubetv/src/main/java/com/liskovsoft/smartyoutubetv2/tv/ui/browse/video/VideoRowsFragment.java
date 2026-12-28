@@ -43,7 +43,7 @@ public class VideoRowsFragment extends MultipleRowsFragment {
 
     @Override
     protected VideoCardPresenter createCardPresenter() {
-        return hybrid ? new HybridCards() : super.createCardPresenter();
+        return hybrid ? new HybridCards(getParentFragment(), 0) : super.createCardPresenter();
     }
 
     @Override

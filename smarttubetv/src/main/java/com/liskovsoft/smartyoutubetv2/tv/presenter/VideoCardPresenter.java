@@ -238,6 +238,9 @@ public class VideoCardPresenter extends LongClickPresenter {
         return true;
     }
 
+    protected void onThumbnailReady() {
+    }
+
     private final RequestListener<Drawable> mErrorListener = new RequestListener<Drawable>() {
         @Override
         public boolean onLoadFailed(@Nullable GlideException e, Object model, Target<Drawable> target, boolean isFirstResource) {
@@ -247,6 +250,7 @@ public class VideoCardPresenter extends LongClickPresenter {
 
         @Override
         public boolean onResourceReady(Drawable resource, Object model, Target<Drawable> target, DataSource dataSource, boolean isFirstResource) {
+            onThumbnailReady();
             return false;
         }
     };

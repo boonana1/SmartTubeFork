@@ -18,8 +18,15 @@ public final class HybridGlass {
 
     public static Drawable panel(View source, boolean fromEnd, float fraction, float density) {
         Bitmap image = snapshot(source, fromEnd, fraction);
-        int[] colors = image == null ? new int[]{0xf1243343, 0xf719232e}
-                : new int[]{0xb0172433, 0x9c101b29, 0xb3111c29};
+        int[] colors;
+        if (image == null) {
+            colors = new int[]{0xf1243343, 0xf719232e};
+        } else if (fromEnd) {
+            colors = new int[]{0xb0172433, 0x9c101b29, 0xb3111c29};
+        } else {
+            // Keep the text readable while allowing adjacent thumbnail colors through.
+            colors = new int[]{0x8c172433, 0x78101b29, 0x89111c29};
+        }
         GradientDrawable tint = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, colors);
         tint.setCornerRadius(15 * density);
         tint.setStroke(Math.max(1, Math.round(density * 0.6f)), 0x66ffffff);
@@ -27,6 +34,11 @@ public final class HybridGlass {
         RoundedBitmapDrawable blur = RoundedBitmapDrawableFactory.create(source.getResources(), image);
         blur.setCornerRadius(15 * density);
         blur.setFilterBitmap(true);
+        if (!fromEnd) {
+            android.graphics.ColorMatrix color = new android.graphics.ColorMatrix();
+            color.setSaturation(1.38f);
+            blur.setColorFilter(new android.graphics.ColorMatrixColorFilter(color));
+        }
         return new LayerDrawable(new Drawable[]{blur, tint});
     }
 
@@ -47,6 +59,7 @@ public final class HybridGlass {
             source.draw(canvas);
         } catch (RuntimeException unsupported) {
             // Hardware-only bitmaps cannot be drawn on a software Canvas.
+            android.util.Log.w("HybridGlass", "Backdrop unavailable; using gradient", unsupported);
             return null;
         }
         int[] pixels = new int[width * height];

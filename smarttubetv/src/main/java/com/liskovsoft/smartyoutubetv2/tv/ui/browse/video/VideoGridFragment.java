@@ -155,7 +155,7 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         if (hybrid) {
             int available = getResources().getDisplayMetrics().widthPixels - dp(START_DP) - dp(END_DP)
                     - (columns - 1) * dp(GAP_DP);
-            mCardPresenter = new HybridCards(available / columns);
+            mCardPresenter = new HybridCards(getParentFragment(), available / columns);
             presenter = new VerticalGridPresenter(FocusHighlight.ZOOM_FACTOR_XSMALL, false);
             presenter.setShadowEnabled(false);
             presenter.enableChildRoundedCorners(false);

@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse.video;
 
 import android.annotation.TargetApi;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Outline;
@@ -33,12 +34,16 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview.ComplexImage
 final class HybridCards extends VideoCardPresenter {
     private final int gridWidth;
 
-    HybridCards() {
-        this(0);
+    private final BrowseFragment owner;
+
+    HybridCards(androidx.fragment.app.Fragment parent, int gridWidth) {
+        owner = parent instanceof BrowseFragment ? (BrowseFragment) parent : null;
+        this.gridWidth = gridWidth;
     }
 
-    HybridCards(int gridWidth) {
-        this.gridWidth = gridWidth;
+    @Override
+    protected void onThumbnailReady() {
+        if (owner != null) owner.scheduleGlassRefresh();
     }
 
     // Draw only around the focused thumbnail, outside its rounded clip.

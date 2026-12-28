@@ -100,8 +100,8 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         menuOpen = expanded;
         scrim.removeCallbacks(refreshGlass);
         if (animate && expanded) refreshGlass.run();
-        else scheduleGlassRefresh();
-        float alpha = expanded ? 0.42f : 0f;
+        scheduleGlassRefresh();
+        float alpha = expanded ? 0.70f : 0f;
         scrim.animate().cancel();
         if (animate && Build.VERSION.SDK_INT >= 21) scrim.animate().alpha(alpha)
                 .setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0.8f, 0.2f, 1f))
@@ -155,7 +155,13 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             View dock = frame.findViewById(R.id.browse_headers_dock);
             dock.setPadding(0, 0, 0, 0);
             scrim = new View(requireContext());
-            scrim.setBackgroundColor(android.graphics.Color.BLACK);
+            boolean rtl = frame.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            android.graphics.drawable.GradientDrawable.Orientation edge = rtl
+                    ? android.graphics.drawable.GradientDrawable.Orientation.RIGHT_LEFT
+                    : android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT;
+            scrim.setBackground(new android.graphics.drawable.GradientDrawable(edge,
+                    new int[]{0xff000000, 0xff000000, 0xff000000, 0x99000000, 0x99000000,
+                            0x99000000, 0x99000000, 0x99000000, 0x99000000, 0x99000000}));
             frame.addView(scrim, frame.indexOfChild(dock), new ViewGroup.LayoutParams(-1, -1));
             updateMenu(isShowingHeaders(), false);
             setBrowseTransitionListener(new BrowseTransitionListener() {

@@ -88,7 +88,7 @@ final class HybridTitle extends NavigateTitleView {
         HybridType.apply(label, 500);
         label.setSingleLine();
         label.setGravity(Gravity.CENTER_VERTICAL);
-        label.setPaddingRelative(dp(c, 38), 0, dp(c, 4), 0);
+        label.setPaddingRelative(dp(c, 46), 0, dp(c, 4), 0);
         label.setTextColor(Color.WHITE);
         LayoutParams line = new LayoutParams(dp(c, 182), dp(c, 36), Gravity.START | Gravity.TOP);
         line.setMarginStart(dp(c, 16));

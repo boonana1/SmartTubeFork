@@ -45,7 +45,7 @@ public final class HybridHeaders extends ExtendedHeadersSupportFragment {
         if (view == null) return;
         Context c = view.getContext();
         float fraction = content == null || content.getWidth() == 0 ? 0.21f :
-                Math.min(1f, (float) dp(c, expanded ? 204 : 60) / content.getWidth());
+                Math.min(1f, (float) dp(c, expanded ? 290 : 176) / content.getWidth());
         view.setBackground(new InsetDrawable(HybridGlass.panel(content, false, fraction,
                 c.getResources().getDisplayMetrics().density), dp(c, 10), dp(c, 14), 0, dp(c, 14)));
         view.setPaddingRelative(dp(c, 16), dp(c, 96), dp(c, 6), dp(c, 20));
@@ -67,6 +67,9 @@ public final class HybridHeaders extends ExtendedHeadersSupportFragment {
         grid.setColumnWidth(0);
         grid.setVerticalSpacing(dp(c, 2));
         grid.setClipChildren(true);
+        // Keep Settings in the same adapter and D-pad order. Only use spare
+        // space when it is the final item and the whole list fits.
+        grid.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> alignSettings(grid));
         // Leanback wraps each header in a FrameLayout. Its width must follow the drawer,
         // even while its label is measured at zero width in the compact state.
         grid.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
@@ -78,6 +81,7 @@ public final class HybridHeaders extends ExtendedHeadersSupportFragment {
 
             @Override
             public void onChildViewDetachedFromWindow(View child) {
+                child.setTranslationY(0);
                 child.setActivated(false);
             }
         });
@@ -91,6 +95,21 @@ public final class HybridHeaders extends ExtendedHeadersSupportFragment {
                 }
             }
         });
+    }
+
+    private static void alignSettings(VerticalGridView grid) {
+        if (grid.getAdapter() == null) return;
+        int count = grid.getAdapter().getItemCount();
+        for (int i = 0; i < grid.getChildCount(); i++) {
+            View child = grid.getChildAt(i);
+            View label = child.findViewById(R.id.header_label);
+            if (label == null) continue;
+            boolean footer = Boolean.TRUE.equals(label.getTag(R.id.header_label))
+                    && grid.getChildAdapterPosition(child) == count - 1
+                    && grid.getChildCount() == count;
+            child.setTranslationY(footer ? Math.max(0, grid.getHeight() - grid.getPaddingBottom()
+                    - child.getBottom() - dp(grid.getContext(), 4)) : 0);
+        }
     }
 
     @Override
@@ -145,17 +164,28 @@ public final class HybridHeaders extends ExtendedHeadersSupportFragment {
             if (!photo && android.os.Build.VERSION.SDK_INT >= 21) glyph.setImageTintList(colors);
             TextView label = row.findViewById(R.id.header_label);
             label.setDuplicateParentStateEnabled(true);
-            label.setTextColor(colors);
+            label.setTextColor(Color.WHITE);
+            label.setPaddingRelative(dp(c, 8), 0, dp(c, 3), 0);
             label.setTextSize(15);
             HybridType.apply(label, 500);
-            row.setOnFocusChangeListener((v, focused) -> HybridType.apply(label, focused ? 700 : 500));
+            row.setOnFocusChangeListener((v, focused) -> styleLabel(label, focused));
             label.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             return holder;
+        }
+
+        private static void styleLabel(TextView label, boolean focused) {
+            // The marquee paints a second TextView. Its int setter updates both layers.
+            label.setTextColor(focused ? 0xff101318 : Color.WHITE);
+            HybridType.apply(label, focused ? 700 : 500);
         }
 
         @Override
         public void onBindViewHolder(Presenter.ViewHolder holder, Object item) {
             super.onBindViewHolder(holder, item);
+            TextView label = holder.view.findViewById(R.id.header_label);
+            styleLabel(label, holder.view.hasFocus());
+            label.setTag(R.id.header_label, item instanceof Row
+                    && ((Row) item).getHeaderItem().getId() == MediaGroup.TYPE_SETTINGS);
             if (photo || !(item instanceof Row)) return;
             int icon = iconFor(((Row) item).getHeaderItem().getId());
             if (icon != 0) {
