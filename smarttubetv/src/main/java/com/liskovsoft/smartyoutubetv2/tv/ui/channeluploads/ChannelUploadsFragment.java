@@ -62,7 +62,7 @@ public class ChannelUploadsFragment extends VideoGridFragment implements Channel
     public void onViewCreated(View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        removeTopPadding();
+        if (!hasPlaylistLayout()) removeTopPadding();
     }
 
     @Override

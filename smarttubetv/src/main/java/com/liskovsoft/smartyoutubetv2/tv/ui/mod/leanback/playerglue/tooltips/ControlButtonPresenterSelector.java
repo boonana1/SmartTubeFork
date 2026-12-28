@@ -13,6 +13,7 @@
  */
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tooltips;
 
+import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.HybridTransport;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -127,7 +128,7 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
                         AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED);
 
                 // MOD: enable control tooltips
-                if (tooltipsEnabled) {
+                if (tooltipsEnabled && !HybridTransport.enabled(vh.view.getContext())) {
                     TooltipCompatHandler.setTooltipText(vh.mFocusableView, action.getLabel1());
                 }
             }

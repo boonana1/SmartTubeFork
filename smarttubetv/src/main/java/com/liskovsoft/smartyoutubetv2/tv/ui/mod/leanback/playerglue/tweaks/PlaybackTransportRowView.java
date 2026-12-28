@@ -47,6 +47,13 @@ public class PlaybackTransportRowView extends LinearLayout {
         boolean onUnhandledKey(KeyEvent event);
     }
 
+    android.widget.TextView actionHint;
+
+    @Override public void requestChildFocus(View child, View focused) {
+        super.requestChildFocus(child, focused);
+        if (actionHint != null) actionHint.setText(focused == null ? null : focused.getContentDescription());
+    }
+
     private OnUnhandledKeyListener mOnUnhandledKeyListener;
 
     public PlaybackTransportRowView(Context context, AttributeSet attrs) {

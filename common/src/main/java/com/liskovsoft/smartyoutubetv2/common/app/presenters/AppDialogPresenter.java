@@ -34,6 +34,11 @@ public class AppDialogPresenter extends BasePresenter<AppDialogView> {
     private CharSequence mBackupTitle;
     private List<OptionCategory> mBackupCategories;
     private int mBackupId;
+    private boolean mFromPlayback;
+
+    public boolean isFromPlayback() {
+        return mFromPlayback;
+    }
     private boolean mBackupIsTransparent;
     private boolean mBackupIsOverlay;
     private boolean mBackupIsExpandable;
@@ -125,6 +130,7 @@ public class AppDialogPresenter extends BasePresenter<AppDialogView> {
         mTitle = dialogTitle;
         mOnFinish.add(onFinish);
         
+        mFromPlayback = getViewManager().isPlayerInForeground();
         backupData(); // overlapped dialog fix
         resetData(); // prepare to new call
 

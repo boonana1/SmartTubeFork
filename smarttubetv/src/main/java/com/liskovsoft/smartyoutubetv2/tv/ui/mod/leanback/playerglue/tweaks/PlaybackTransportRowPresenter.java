@@ -94,6 +94,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         final TextView mQualityInfo;
         final TextView mDateTime;
         final ViewGroup mAdditionalInfo;
+        HybridTransport hybrid;
         final ViewGroup mTimeInfo;
         final ViewGroup mTopEdge;
         final SeekBar mProgressBar;
@@ -1041,6 +1042,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
                 com.liskovsoft.smartyoutubetv2.tv.R.layout.lb_playback_transport_controls_row, parent, false);
         ViewHolder vh = new ViewHolder(v, mDescriptionPresenter);
         initRow(vh);
+        if (HybridTransport.enabled(v.getContext())) vh.hybrid = new HybridTransport(vh);
         return vh;
     }
 
@@ -1105,6 +1107,10 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         mSecondaryControlsPresenter.onBindViewHolder(vh.mSecondaryControlsVh,
                 vh.mSecondaryBoundData);
 
+        if (vh.hybrid != null) {
+            vh.hybrid.arrange(vh.mControlsVh.mControlBar.getChildCount(),
+                    vh.mSecondaryControlsVh.mControlBar.getChildCount());
+        }
         vh.setTotalTime(row.getDuration());
         vh.setCurrentPosition(row.getCurrentPosition());
         vh.setBufferedPosition(row.getBufferedPosition());

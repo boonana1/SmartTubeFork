@@ -149,7 +149,7 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
         mId = id;
         boolean contextMenu = id == VideoMenuPresenter.VIDEO_MENU_ID || id == BaseMenuPresenter.CONTEXT_MENU_ID;
         boolean nested = hybridMenu && getChildFragmentManager().findFragmentByTag(PREFERENCE_FRAGMENT_TAG) != null;
-        hybridMenu = android.os.Build.VERSION.SDK_INT >= 21 && (contextMenu || nested)
+        hybridMenu = android.os.Build.VERSION.SDK_INT >= 21 && (contextMenu || nested || mPresenter.isFromPlayback())
                 && !mIsTransparent && !mIsOverlay && MainUIData.instance(getActivity())
                 .getColorScheme().browseThemeResId == R.style.App_Theme_AppleTv_Browse;
 

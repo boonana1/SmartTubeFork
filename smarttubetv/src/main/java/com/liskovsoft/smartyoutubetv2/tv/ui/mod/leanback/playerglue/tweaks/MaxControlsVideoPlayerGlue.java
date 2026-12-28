@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks;
 
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridType;
 import android.content.Context;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -48,6 +49,12 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
                     protected void onBindDescription(ViewHolder viewHolder, Object obj) {
                         mDescriptionViewHolder = new WeakReference<>(viewHolder);
 
+                        if (HybridTransport.enabled(viewHolder.view.getContext())) {
+                            HybridType.apply(viewHolder.getTitle(), 700);
+                            viewHolder.getTitle().setTextSize(25);
+                            HybridType.apply(viewHolder.getSubtitle(), 500);
+                            viewHolder.getSubtitle().setTextSize(14);
+                        }
                         fixClippedTitle(viewHolder);
                         //fixOverlappedTitle(viewHolder);
                         fixThumbOverlapping(viewHolder);

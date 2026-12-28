@@ -31,12 +31,12 @@ import com.liskovsoft.smartyoutubetv2.tv.presenter.VideoCardPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview.ComplexImageCardView;
 
 @TargetApi(21)
-final class HybridCards extends VideoCardPresenter {
+public final class HybridCards extends VideoCardPresenter {
     private final int gridWidth;
 
     private final BrowseFragment owner;
 
-    HybridCards(androidx.fragment.app.Fragment parent, int gridWidth) {
+    public HybridCards(androidx.fragment.app.Fragment parent, int gridWidth) {
         owner = parent instanceof BrowseFragment ? (BrowseFragment) parent : null;
         this.gridWidth = gridWidth;
     }
@@ -149,8 +149,10 @@ final class HybridCards extends VideoCardPresenter {
         info.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
         // Limit the reserved space without disabling the existing focus marquee.
         ComplexImageCardView videoCard = (ComplexImageCardView) card;
-        videoCard.setTitleLinesNum(1);
-        videoCard.setContentLinesNum(1);
+        if (owner != null) {
+            videoCard.setTitleLinesNum(1);
+            videoCard.setContentLinesNum(1);
+        }
         TextView title = card.findViewById(R.id.title_text);
         TextView subtitle = card.findViewById(R.id.content_text);
         if (title != null) {

@@ -1,5 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.playback;
 
+import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.HybridTransport;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.HybridCards;
 import android.media.session.PlaybackState;
 import android.os.Build.VERSION;
 import android.os.Bundle;
@@ -728,7 +730,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         };
         mRowPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
 
-        mCardPresenter = new VideoCardPresenter();
+        mCardPresenter = HybridTransport.enabled(getContext()) ? new HybridCards(this, 0) : new VideoCardPresenter();
         mShortsPresenter = new ShortsCardPresenter();
     }
 

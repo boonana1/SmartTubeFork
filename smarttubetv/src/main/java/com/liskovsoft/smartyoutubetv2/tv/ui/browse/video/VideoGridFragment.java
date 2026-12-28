@@ -1,6 +1,9 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse.video;
 
 import android.os.Bundle;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelUploadsPresenter;
+import com.liskovsoft.smartyoutubetv2.tv.presenter.base.LongClickPresenter;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -47,12 +50,23 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
     private static final int END_DP = 32;
     private static final int GAP_DP = 12;
     private boolean hybrid;
+    private static final String MODE = "playlistMode";
+    private static final int LIBRARY = 1, PLAYLIST = 2;
+    private int mode;
+    private HybridPlaylist companion;
+    private String screenTitle;
+
+    protected boolean hasPlaylistLayout() {
+        return mode != 0;
+    }
     private VideoGroupObjectAdapter mGridAdapter;
 
-    public static VideoGridFragment forSection(String name) {
+    public static VideoGridFragment forSection(String name, long id, Object data) {
         VideoGridFragment fragment = new VideoGridFragment();
         Bundle args = new Bundle();
         args.putString(SECTION_NAME, name);
+        if (id == MediaGroup.TYPE_USER_PLAYLISTS) args.putInt(MODE, LIBRARY);
+        else if (data instanceof Video && HybridPlaylist.isPlaylist((Video) data)) args.putInt(MODE, PLAYLIST);
         fragment.setArguments(args);
         return fragment;
     }
@@ -76,11 +90,31 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         grid.setPaddingRelative(dp(START_DP), dp(GAP_DP), dp(END_DP), dp(20));
         grid.setColumnWidth(0);
         grid.setHorizontalSpacing(dp(GAP_DP));
-        grid.setVerticalSpacing(dp(GAP_DP));
-        grid.addItemDecoration(new HybridCards.Glow());
+        FrameLayout dock = view.findViewById(R.id.browse_grid_dock);
+        if (hasPlaylistLayout()) {
+            int start = getParentFragment() == null ? END_DP : START_DP;
+            int width = getResources().getDisplayMetrics().widthPixels - dp(start + END_DP + 18);
+            boolean library = mode == LIBRARY;
+            int left = Math.round(width * (library ? .37f : .41f));
+            layout.width = library ? left : width - left;
+            layout.setMarginStart(dp(start) + (library ? 0 : left + dp(18)));
+            grid.setLayoutParams(layout);
+            grid.setPaddingRelative(0, dp(8), 0, dp(18));
+            grid.setVerticalSpacing(dp(6));
+            companion = new HybridPlaylist(view.getContext(), library, mMainPresenter);
+            FrameLayout.LayoutParams panel = new FrameLayout.LayoutParams(library ? width - left : left,
+                    FrameLayout.LayoutParams.MATCH_PARENT, Gravity.TOP | Gravity.START);
+            panel.setMarginStart(dp(start) + (library ? left + dp(18) : 0));
+            panel.topMargin = dp(62);
+            panel.bottomMargin = dp(12);
+            dock.addView(companion, panel);
+        } else {
+            grid.setVerticalSpacing(dp(GAP_DP));
+            grid.addItemDecoration(new HybridCards.Glow());
+        }
 
         TextView heading = new TextView(view.getContext());
-        heading.setText(getArguments().getString(SECTION_NAME));
+        heading.setText(screenTitle);
         heading.setTextColor(android.graphics.Color.WHITE);
         heading.setTextSize(22);
         heading.setSingleLine();
@@ -88,16 +122,21 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         HybridType.apply(heading, 700);
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.TOP);
-        params.setMarginStart(dp(START_DP));
+        params.setMarginStart(dp(getParentFragment() == null ? END_DP : START_DP));
         params.setMarginEnd(dp(220));
         params.topMargin = dp(14);
-        FrameLayout dock = view.findViewById(R.id.browse_grid_dock);
         dock.addView(heading, params);
+    }
+
+    @Override public void onDestroyView() {
+        if (companion != null) companion.cancel();
+        companion = null;
+        super.onDestroyView();
     }
     private final List<VideoGroup> mPendingUpdates = new ArrayList<>();
     private UriBackgroundManager mBackgroundManager;
     private VideoGroupPresenter mMainPresenter;
-    private VideoCardPresenter mCardPresenter;
+    private LongClickPresenter mCardPresenter;
     private int mSelectedItemIndex = -1;
     private Video mSelectedItem;
     private float mVideoGridScale;
@@ -112,9 +151,21 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         }
 
         mMainPresenter = getMainPresenter();
-        hybrid = android.os.Build.VERSION.SDK_INT >= 21 && getArguments() != null
-                && getArguments().containsKey(SECTION_NAME)
-                && MainUIData.instance(getActivity()).getColorScheme().browseThemeResId == R.style.App_Theme_AppleTv_Browse;
+        if (android.os.Build.VERSION.SDK_INT >= 21 &&
+                getMainUIData().getColorScheme().browseThemeResId == R.style.App_Theme_AppleTv_Browse) {
+            if (getArguments() != null && getArguments().containsKey(SECTION_NAME)) {
+                hybrid = true;
+                screenTitle = getArguments().getString(SECTION_NAME);
+                mode = getArguments().getInt(MODE);
+            } else if (mMainPresenter instanceof ChannelUploadsPresenter) {
+                Video video = ((ChannelUploadsPresenter) mMainPresenter).getChannel();
+                if (HybridPlaylist.isPlaylist(video)) {
+                    hybrid = true;
+                    mode = PLAYLIST;
+                    screenTitle = video.getTitle();
+                }
+            }
+        }
         mBackgroundManager = ((LeanbackActivity) getActivity()).getBackgroundManager();
         mVideoGridScale = MainUIData.instance(getActivity()).getVideoGridScale();
 
@@ -152,7 +203,13 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         int columns = Math.max(1, GridFragmentHelper.getMaxColsNum(getContext(),
                 isShorts() ? R.dimen.shorts_card_width : R.dimen.card_width, mVideoGridScale));
         VerticalGridPresenter presenter;
-        if (hybrid) {
+        if (hasPlaylistLayout()) {
+            columns = 1;
+            mCardPresenter = new HybridPlaylist.Rows(mode == LIBRARY);
+            presenter = new VerticalGridPresenter(FocusHighlight.ZOOM_FACTOR_NONE, false);
+            presenter.setShadowEnabled(false);
+            presenter.enableChildRoundedCorners(false);
+        } else if (hybrid) {
             int available = getResources().getDisplayMetrics().widthPixels - dp(START_DP) - dp(END_DP)
                     - (columns - 1) * dp(GAP_DP);
             mCardPresenter = new HybridCards(getParentFragment(), available / columns);
@@ -301,6 +358,7 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
             freeze(true);
 
             mGridAdapter.clear();
+            if (companion != null) companion.select(null);
         }
     }
 
@@ -350,7 +408,8 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         public void onItemSelected(Presenter.ViewHolder itemViewHolder, Object item,
                                    RowPresenter.ViewHolder rowViewHolder, Row row) {
             if (item instanceof Video) {
-                mBackgroundManager.setBackgroundFrom((Video) item);
+                if (companion != null) companion.select((Video) item);
+                else mBackgroundManager.setBackgroundFrom((Video) item);
 
                 mMainPresenter.onVideoItemSelected((Video) item);
 
