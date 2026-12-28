@@ -2,7 +2,7 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.browse.video;
 
 import android.annotation.TargetApi;
 import android.graphics.Color;
-import android.graphics.Typeface;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridType;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -25,7 +25,7 @@ import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 /** Non-focusable hero for the current video. Leanback owns D-pad navigation. */
 @TargetApi(21)
 final class HybridHome extends FrameLayout {
-    private static final int SURFACE = 0xff0a1018;
+    static final int SURFACE = 0xff0a1018;
     private static final int PREVIEW_DELAY_MS = 400;
     private final RequestManager images;
     private final ImageView backdrop;
@@ -51,11 +51,11 @@ final class HybridHome extends FrameLayout {
         backdrop = new ImageView(getContext());
         backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
         banner.addView(backdrop, new LayoutParams(MATCH_PARENT, MATCH_PARENT));
-        shade(GradientDrawable.Orientation.LEFT_RIGHT, 0xff0a1018, 0xd90a1018, 0x880a1018, 0x210a1018);
-        shade(GradientDrawable.Orientation.TOP_BOTTOM, 0x820a1018, 0x220a1018, 0x410a1018, SURFACE);
+        shade(GradientDrawable.Orientation.LEFT_RIGHT, 0xf30a1018, 0xcd0a1018, 0x800a1018, 0x460a1018, 0x1a0a1018);
+        shade(GradientDrawable.Orientation.TOP_BOTTOM, 0x410a1018, 0x080a1018, 0x120a1018, SURFACE);
 
         TextView heading = label(22, Color.WHITE);
-        heading.setTypeface(Typeface.DEFAULT_BOLD);
+        HybridType.apply(heading, 700);
         heading.setText(R.string.header_home);
         LayoutParams headingParams = new LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.START);
         headingParams.setMarginStart(dp(84));
@@ -68,8 +68,9 @@ final class HybridHome extends FrameLayout {
         title.setSingleLine(false);
         title.setMaxLines(2);
         title.setIncludeFontPadding(false);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
+        HybridType.apply(title, 700);
         detail = label(14, 0xffcbd1da);
+        HybridType.apply(detail, 400);
         caption.addView(title);
         caption.addView(detail);
         LayoutParams text = new LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.START | Gravity.TOP);
@@ -129,7 +130,9 @@ final class HybridHome extends FrameLayout {
     private void renderPreview() {
         Video video = pending;
         if (video == null) return;
-        title.setText(video.getTitle());
+        String name = video.getTitle();
+        // Keep separators with the preceding word when the heading wraps.
+        title.setText(name == null ? null : name.replace(" | ", "\u00a0· "));
         detail.setText(video.getSecondTitle());
         String thumbnail = video.getCardImageUrl();
         String url = TextUtils.isEmpty(video.bgImageUrl) ? thumbnail : video.bgImageUrl;

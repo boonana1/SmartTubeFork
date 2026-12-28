@@ -1336,7 +1336,11 @@ public class BrowseSupportFragment extends BaseSupportFragment {
                         ? R.transition.lb_browse_headers_in : R.transition.lb_browse_headers_out);
 
         if (getOverlayHeadersWidth(true) > 0) {
-            TransitionHelper.setDuration(mHeadersTransition, mShowingHeaders ? 250 : 200);
+            TransitionHelper.setDuration(mHeadersTransition, mShowingHeaders ? 205 : 170);
+            if (android.os.Build.VERSION.SDK_INT >= 21) {
+                TransitionHelper.setInterpolator(mHeadersTransition,
+                        new android.view.animation.PathInterpolator(0.2f, 0.8f, 0.2f, 1f));
+            }
         }
         TransitionHelper.addTransitionListener(mHeadersTransition, new TransitionListener() {
             @Override

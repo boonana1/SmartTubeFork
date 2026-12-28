@@ -1,6 +1,13 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse.video;
 
 import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import androidx.leanback.widget.FocusHighlight;
+import androidx.leanback.widget.VerticalGridView;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridType;
 import android.widget.Toast;
 import androidx.annotation.Nullable;
 import androidx.leanback.widget.OnItemViewSelectedListener;
@@ -35,7 +42,58 @@ import java.util.List;
 public class VideoGridFragment extends GridFragment implements VideoSection {
     private static final String TAG = VideoGridFragment.class.getSimpleName();
     private static final int RESTORE_MAX_SIZE = 10_000;
+    private static final String SECTION_NAME = "sectionName";
+    private static final int START_DP = 84;
+    private static final int END_DP = 32;
+    private static final int GAP_DP = 12;
+    private boolean hybrid;
     private VideoGroupObjectAdapter mGridAdapter;
+
+    public static VideoGridFragment forSection(String name) {
+        VideoGridFragment fragment = new VideoGridFragment();
+        Bundle args = new Bundle();
+        args.putString(SECTION_NAME, name);
+        fragment.setArguments(args);
+        return fragment;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    @Override
+    public void onViewCreated(View view, Bundle state) {
+        super.onViewCreated(view, state);
+        if (!hybrid) return;
+
+        view.setBackgroundColor(HybridHome.SURFACE);
+        VerticalGridView grid = getBrowseGrid();
+        FrameLayout.LayoutParams layout = (FrameLayout.LayoutParams) grid.getLayoutParams();
+        layout.width = FrameLayout.LayoutParams.MATCH_PARENT;
+        layout.gravity = Gravity.TOP | Gravity.START;
+        layout.topMargin = dp(54);
+        grid.setLayoutParams(layout);
+        grid.setPaddingRelative(dp(START_DP), dp(GAP_DP), dp(END_DP), dp(20));
+        grid.setColumnWidth(0);
+        grid.setHorizontalSpacing(dp(GAP_DP));
+        grid.setVerticalSpacing(dp(GAP_DP));
+        grid.addItemDecoration(new HybridCards.Glow());
+
+        TextView heading = new TextView(view.getContext());
+        heading.setText(getArguments().getString(SECTION_NAME));
+        heading.setTextColor(android.graphics.Color.WHITE);
+        heading.setTextSize(22);
+        heading.setSingleLine();
+        heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        HybridType.apply(heading, 700);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.TOP);
+        params.setMarginStart(dp(START_DP));
+        params.setMarginEnd(dp(220));
+        params.topMargin = dp(14);
+        FrameLayout dock = view.findViewById(R.id.browse_grid_dock);
+        dock.addView(heading, params);
+    }
     private final List<VideoGroup> mPendingUpdates = new ArrayList<>();
     private UriBackgroundManager mBackgroundManager;
     private VideoGroupPresenter mMainPresenter;
@@ -54,7 +112,9 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         }
 
         mMainPresenter = getMainPresenter();
-        mCardPresenter = isShorts() ? new ShortsCardPresenter() : new VideoCardPresenter();
+        hybrid = android.os.Build.VERSION.SDK_INT >= 21 && getArguments() != null
+                && getArguments().containsKey(SECTION_NAME)
+                && MainUIData.instance(getActivity()).getColorScheme().browseThemeResId == R.style.App_Theme_AppleTv_Browse;
         mBackgroundManager = ((LeanbackActivity) getActivity()).getBackgroundManager();
         mVideoGridScale = MainUIData.instance(getActivity()).getVideoGridScale();
 
@@ -89,11 +149,22 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
     }
 
     private void setupAdapter() {
-        VerticalGridPresenter presenter = new CustomVerticalGridPresenter();
-        presenter.setNumberOfColumns(
-                GridFragmentHelper.getMaxColsNum(getContext(), isShorts() ? R.dimen.shorts_card_width : R.dimen.card_width, mVideoGridScale)
-        );
-        presenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+        int columns = Math.max(1, GridFragmentHelper.getMaxColsNum(getContext(),
+                isShorts() ? R.dimen.shorts_card_width : R.dimen.card_width, mVideoGridScale));
+        VerticalGridPresenter presenter;
+        if (hybrid) {
+            int available = getResources().getDisplayMetrics().widthPixels - dp(START_DP) - dp(END_DP)
+                    - (columns - 1) * dp(GAP_DP);
+            mCardPresenter = new HybridCards(available / columns);
+            presenter = new VerticalGridPresenter(FocusHighlight.ZOOM_FACTOR_XSMALL, false);
+            presenter.setShadowEnabled(false);
+            presenter.enableChildRoundedCorners(false);
+        } else {
+            mCardPresenter = isShorts() ? new ShortsCardPresenter() : new VideoCardPresenter();
+            presenter = new CustomVerticalGridPresenter();
+            presenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+        }
+        presenter.setNumberOfColumns(columns);
         setGridPresenter(presenter);
 
         if (mGridAdapter == null) {

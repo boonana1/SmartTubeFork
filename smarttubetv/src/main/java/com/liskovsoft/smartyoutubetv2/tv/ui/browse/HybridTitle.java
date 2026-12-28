@@ -2,7 +2,7 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.browse;
 
 import android.content.Context;
 import android.graphics.Color;
-import android.graphics.Typeface;
+
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -56,10 +56,11 @@ final class HybridTitle extends NavigateTitleView {
         brand.setText("SmartTube");
         brand.setTextColor(Color.WHITE);
         brand.setTextSize(17);
-        brand.setTypeface(Typeface.DEFAULT_BOLD);
+        HybridType.apply(brand, 700);
         brand.setPaddingRelative(dp(c, 7), 0, dp(c, 18), 0);
         branding.addView(brand);
         clock.setTextSize(16);
+        HybridType.apply(clock, 500);
         branding.addView(clock);
         LayoutParams logo = new LayoutParams(LayoutParams.WRAP_CONTENT, dp(c, 50), Gravity.TOP | Gravity.END);
         logo.setMarginEnd(dp(c, 22));
@@ -67,7 +68,7 @@ final class HybridTitle extends NavigateTitleView {
 
         accountLabel = addAction(account, R.string.settings_accounts, 18);
         searchLabel = addAction(search, R.string.title_search, 56);
-        search.setOrbColors(new SearchOrbView.Colors(0x00151e29, 0xff37567a, Color.WHITE));
+        search.setOrbColors(new SearchOrbView.Colors(Color.TRANSPARENT, Color.TRANSPARENT, Color.WHITE));
         search.setNextFocusRightId(R.id.language_orb);
         account.setNextFocusLeftId(NO_ID);
         account.setNextFocusRightId(R.id.language_orb);
@@ -80,7 +81,7 @@ final class HybridTitle extends NavigateTitleView {
         TextView label = new TextView(c);
         label.setText(string);
         label.setTextSize(15);
-        label.setTypeface(Typeface.DEFAULT_BOLD);
+        HybridType.apply(label, 500);
         label.setSingleLine();
         label.setGravity(Gravity.CENTER_VERTICAL);
         label.setPaddingRelative(dp(c, 38), 0, dp(c, 4), 0);
@@ -92,16 +93,20 @@ final class HybridTitle extends NavigateTitleView {
         // Keep the search orb's start margin free for Leanback's entrance transition.
         LayoutParams button = new LayoutParams(dp(c, 52), dp(c, 52), Gravity.START | Gravity.TOP);
         button.topMargin = dp(c, top - 8);
-        orb.setTranslationX(dp(c, 9));
-        orb.setScaleX(0.58f);
-        orb.setScaleY(0.58f);
+        orb.setOrbFocusAnimationEnabled(false);
+        orb.setTranslationX(getLayoutDirection() == LAYOUT_DIRECTION_RTL ? -dp(c, 9) : dp(c, 9));
+        float scale = orb == search ? 0.46f : 0.54f;
+        orb.setScaleX(scale);
+        orb.setScaleY(scale);
         addView(orb, button);
         orb.setOnFocusChangeListener((v, focused) -> {
             label.setBackground(focused ? HybridHeaders.rounded(c, Color.WHITE) : null);
             label.setTextColor(focused ? Color.BLACK : Color.WHITE);
+            HybridType.apply(label, focused ? 700 : 500);
+            updateLabels();
             if (orb == search) {
-                search.setOrbColors(new SearchOrbView.Colors(focused ? 0xff335b80 : Color.TRANSPARENT,
-                        0xff37567a, Color.WHITE));
+                search.setOrbColors(new SearchOrbView.Colors(Color.TRANSPARENT, Color.TRANSPARENT,
+                        focused ? Color.BLACK : Color.WHITE));
             }
         });
         return label;
@@ -114,8 +119,18 @@ final class HybridTitle extends NavigateTitleView {
     }
 
     private void updateLabels() {
-        accountLabel.setVisibility(expanded && account.getVisibility() == VISIBLE ? VISIBLE : GONE);
-        searchLabel.setVisibility(expanded && search.getVisibility() == VISIBLE ? VISIBLE : GONE);
+        updateAction(accountLabel, account, R.string.settings_accounts);
+        updateAction(searchLabel, search, R.string.title_search);
+    }
+
+    private void updateAction(TextView label, View icon, int name) {
+        label.setVisibility((expanded || icon.hasFocus()) && icon.getVisibility() == VISIBLE ? VISIBLE : GONE);
+        label.setText(expanded ? getResources().getString(name) : "");
+        int width = dp(getContext(), expanded ? 182 : 38);
+        if (label.getLayoutParams().width != width) {
+            label.getLayoutParams().width = width;
+            label.requestLayout();
+        }
     }
 
     @Override

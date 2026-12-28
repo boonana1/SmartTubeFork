@@ -65,7 +65,7 @@ public class BrowseSectionFragmentFactory extends BrowseSupportFragment.Fragment
                 fragment = VideoRowsFragment.forSection(header.getId());
                 break;
             case BrowseSection.TYPE_GRID:
-                fragment = new VideoGridFragment();
+                fragment = VideoGridFragment.forSection(header.getName());
                 break;
             case BrowseSection.TYPE_SHORTS_GRID:
                 fragment = new ShortsGridFragment();

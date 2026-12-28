@@ -6,9 +6,13 @@ import android.graphics.Color;
 import android.graphics.Outline;
 import android.text.TextUtils;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
-import android.graphics.Typeface;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.leanback.widget.RowHeaderPresenter;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridType;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
 import android.util.Pair;
 import android.view.View;
 import android.view.ViewGroup;
@@ -27,9 +31,55 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview.ComplexImage
 
 @TargetApi(21)
 final class HybridCards extends VideoCardPresenter {
+    private final int gridWidth;
+
+    HybridCards() {
+        this(0);
+    }
+
+    HybridCards(int gridWidth) {
+        this.gridWidth = gridWidth;
+    }
+
+    // Draw only around the focused thumbnail, outside its rounded clip.
+    static final class Glow extends RecyclerView.ItemDecoration {
+        private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF bounds = new RectF();
+
+        @Override
+        public void onDrawOver(Canvas canvas, RecyclerView parent, RecyclerView.State state) {
+            View card = parent.getFocusedChild();
+            if (card == null) return;
+            View image = card.findViewById(R.id.main_image_wrapper);
+            if (image == null) return;
+            float dp = parent.getResources().getDisplayMetrics().density;
+            int save = canvas.save();
+            canvas.translate(card.getLeft() - parent.getScrollX(), card.getTop() - parent.getScrollY());
+            canvas.concat(card.getMatrix());
+            canvas.translate(image.getX(), image.getY());
+            bounds.set(0, 0, image.getWidth(), image.getHeight());
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setColor(0xffc0e0ff);
+            stroke.setStrokeWidth(dp);
+            for (int i = 1; i <= 5; i++) {
+                bounds.inset(-dp, -dp);
+                stroke.setAlpha(10 * (6 - i));
+                float radius = (10 + i) * dp;
+                canvas.drawRoundRect(bounds, radius, radius, stroke);
+            }
+            canvas.restoreToCount(save);
+        }
+    }
+
     static final class Rows extends ListRowPresenter {
         Rows() {
             super(FocusHighlight.ZOOM_FACTOR_XSMALL, false);
+            setHeaderPresenter(new RowHeaderPresenter() {
+                @Override
+                protected void onSelectLevelChanged(RowHeaderPresenter.ViewHolder holder) {
+                    holder.view.setAlpha(1f);
+                }
+            });
             setSelectEffectEnabled(false);
             setShadowEnabled(false);
             enableChildRoundedCorners(false);
@@ -58,13 +108,14 @@ final class HybridCards extends VideoCardPresenter {
             super.initializeRowViewHolder(holder);
             ListRowPresenter.ViewHolder row = (ListRowPresenter.ViewHolder) holder;
             float density = holder.view.getResources().getDisplayMetrics().density;
+            row.getGridView().addItemDecoration(new Glow());
             row.getGridView().setHorizontalSpacing(Math.round(12 * density));
             if (row.getHeaderViewHolder() != null) {
                 TextView label = row.getHeaderViewHolder().view.findViewById(R.id.row_header);
                 if (label != null) {
                     label.setTextColor(Color.WHITE);
                     label.setTextSize(18);
-                    label.setTypeface(Typeface.DEFAULT_BOLD);
+                    HybridType.apply(label, 700);
                 }
             }
         }
@@ -73,7 +124,7 @@ final class HybridCards extends VideoCardPresenter {
     @Override
     protected Pair<Integer, Integer> getCardDimensPx(Context context) {
         float scale = MainUIData.instance(context).getVideoGridScale();
-        int width = Math.round(232 * context.getResources().getDisplayMetrics().density * scale);
+        int width = gridWidth > 0 ? gridWidth : Math.round(232 * context.getResources().getDisplayMetrics().density * scale);
         return Pair.create(width, Math.round(width * 9f / 16));
     }
 
@@ -95,13 +146,13 @@ final class HybridCards extends VideoCardPresenter {
         if (title != null) {
             title.setIncludeFontPadding(false);
             title.setTextColor(Color.WHITE);
-            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            HybridType.apply(title, 500);
             title.setTextSize(14);
         }
         if (subtitle != null) {
             subtitle.setIncludeFontPadding(false);
             subtitle.setTextColor(0xffbcc2cb);
-            subtitle.setTypeface(Typeface.DEFAULT);
+            HybridType.apply(subtitle, 400);
             subtitle.setTextSize(11);
         }
 
@@ -119,14 +170,10 @@ final class HybridCards extends VideoCardPresenter {
         GradientDrawable ring = new GradientDrawable();
         ring.setCornerRadius(radius);
         ring.setStroke(Math.round(2 * density), Color.WHITE);
-        GradientDrawable halo = new GradientDrawable();
-        halo.setCornerRadius(radius);
-        halo.setStroke(Math.round(5 * density), 0x45c0e0ff);
-        LayerDrawable focus = new LayerDrawable(new android.graphics.drawable.Drawable[]{halo, ring});
-        image.getOverlay().add(focus);
+        image.getOverlay().add(ring);
         image.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
-                focus.setBounds(0, 0, r - l, b - t));
-        image.setTag(R.id.main_image_wrapper, focus);
+                ring.setBounds(0, 0, r - l, b - t));
+        image.setTag(R.id.main_image_wrapper, ring);
         updateCardBackgroundColor((ComplexImageCardView) card, card.isSelected());
         return holder;
     }
@@ -146,13 +193,17 @@ final class HybridCards extends VideoCardPresenter {
             shape.setColor(((android.graphics.drawable.ColorDrawable) badge.getBackground()).getColor());
             shape.setCornerRadius(4 * badge.getResources().getDisplayMetrics().density);
             badge.setBackground(shape);
+            int pad = Math.round(2 * badge.getResources().getDisplayMetrics().density);
+            badge.setPadding(2 * pad, pad, 2 * pad, pad);
+            badge.setTextColor(Color.WHITE);
+            HybridType.apply(badge, 500);
         }
     }
 
     @Override
     protected void updateCardBackgroundColor(ComplexImageCardView card, boolean selected) {
         View image = card.findViewById(R.id.main_image_wrapper);
-        LayerDrawable ring = (LayerDrawable) image.getTag(R.id.main_image_wrapper);
+        GradientDrawable ring = (GradientDrawable) image.getTag(R.id.main_image_wrapper);
         if (ring != null) ring.setAlpha(selected ? 255 : 0);
     }
 }

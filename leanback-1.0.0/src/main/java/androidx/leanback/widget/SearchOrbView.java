@@ -248,7 +248,19 @@ public class SearchOrbView extends FrameLayout implements View.OnClickListener {
         animateOnFocus(gainFocus);
     }
 
+    private boolean mFocusAnimationEnabled = true;
+
+    /** Allow a containing menu row to handle the focus treatment. */
+    public void setOrbFocusAnimationEnabled(boolean enabled) {
+        mFocusAnimationEnabled = enabled;
+        if (!enabled) {
+            mRootView.animate().cancel();
+            enableOrbColorAnimation(false);
+        }
+    }
+
     void animateOnFocus(boolean hasFocus) {
+        if (!mFocusAnimationEnabled) return;
         final float zoom = hasFocus ? mFocusedZoom : 1f;
         mRootView.animate().scaleX(zoom).scaleY(zoom).setDuration(mScaleDurationMs).start();
         startShadowFocusAnimation(hasFocus, mScaleDurationMs);
@@ -340,6 +352,7 @@ public class SearchOrbView extends FrameLayout implements View.OnClickListener {
      * </p>
      */
     public void enableOrbColorAnimation(boolean enable) {
+        enable = enable && mFocusAnimationEnabled;
         mColorAnimationEnabled = enable;
         updateColorAnimator();
     }

@@ -3,7 +3,9 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.browse;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.graphics.Typeface;
+import androidx.leanback.widget.Presenter;
+import androidx.leanback.widget.Row;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.StateListDrawable;
@@ -44,7 +46,9 @@ public final class HybridHeaders extends ExtendedHeadersSupportFragment {
         super.onViewCreated(view, state);
         Context c = view.getContext();
         GradientDrawable panel = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xff22303d, 0xff191f2a, 0xff141e28});
+                new int[]{0xe52a3949, 0xee192330, 0xf4141e28});
+        panel.setStroke(Math.max(1, dp(c, 1) / 2), 0x1affffff);
+        if (android.os.Build.VERSION.SDK_INT >= 21) view.setElevation(dp(c, 6));
         panel.setCornerRadius(dp(c, 14));
         view.setBackground(new InsetDrawable(panel, dp(c, 10), dp(c, 14), 0, dp(c, 14)));
         view.setPaddingRelative(dp(c, 16), dp(c, 96), dp(c, 6), dp(c, 20));
@@ -124,9 +128,43 @@ public final class HybridHeaders extends ExtendedHeadersSupportFragment {
             label.setDuplicateParentStateEnabled(true);
             label.setTextColor(colors);
             label.setTextSize(15);
-            label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            HybridType.apply(label, 500);
+            row.setOnFocusChangeListener((v, focused) -> HybridType.apply(label, focused ? 700 : 500));
             label.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             return holder;
+        }
+
+        @Override
+        public void onBindViewHolder(Presenter.ViewHolder holder, Object item) {
+            super.onBindViewHolder(holder, item);
+            if (photo || !(item instanceof Row)) return;
+            int icon = iconFor(((Row) item).getHeaderItem().getId());
+            if (icon != 0) {
+                ImageView glyph = holder.view.findViewById(R.id.header_icon);
+                glyph.setImageResource(icon);
+            }
+        }
+
+        private static int iconFor(long id) {
+            if (id == MediaGroup.TYPE_HOME) return R.drawable.hybrid_home;
+            if (id == MediaGroup.TYPE_SHORTS) return R.drawable.hybrid_shorts;
+            if (id == MediaGroup.TYPE_SPORTS) return R.drawable.hybrid_sports;
+            if (id == MediaGroup.TYPE_LIVE) return R.drawable.hybrid_live;
+            if (id == MediaGroup.TYPE_GAMING) return R.drawable.hybrid_gaming;
+            if (id == MediaGroup.TYPE_MUSIC) return R.drawable.hybrid_music;
+            if (id == MediaGroup.TYPE_CHANNEL_UPLOADS) return R.drawable.hybrid_channel_uploads;
+            if (id == MediaGroup.TYPE_SUBSCRIPTIONS) return R.drawable.hybrid_subscriptions;
+            if (id == MediaGroup.TYPE_HISTORY) return R.drawable.hybrid_history;
+            if (id == MediaGroup.TYPE_USER_PLAYLISTS) return R.drawable.hybrid_user_playlists;
+            if (id == MediaGroup.TYPE_MY_VIDEOS) return R.drawable.hybrid_my_videos;
+            if (id == MediaGroup.TYPE_SETTINGS) return R.drawable.hybrid_settings;
+            if (id == MediaGroup.TYPE_NOTIFICATIONS) return R.drawable.hybrid_notifications;
+            if (id == MediaGroup.TYPE_PLAYBACK_QUEUE) return R.drawable.hybrid_playback_queue;
+            if (id == MediaGroup.TYPE_NEWS) return R.drawable.hybrid_news;
+            if (id == MediaGroup.TYPE_KIDS_HOME) return R.drawable.hybrid_kids_home;
+            if (id == MediaGroup.TYPE_TRENDING) return R.drawable.hybrid_trending;
+            if (id == MediaGroup.TYPE_BLOCKED_CHANNELS) return R.drawable.hybrid_blocked_channels;
+            return 0;
         }
 
         @Override

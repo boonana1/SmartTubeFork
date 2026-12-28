@@ -85,7 +85,9 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         if (scrim == null) return;
         float alpha = expanded ? 0.4f : 0f;
         scrim.animate().cancel();
-        if (animate) scrim.animate().alpha(alpha).setDuration(expanded ? 250 : 200).start();
+        if (animate && Build.VERSION.SDK_INT >= 21) scrim.animate().alpha(alpha)
+                .setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0.8f, 0.2f, 1f))
+                .setDuration(expanded ? 205 : 170).start();
         else scrim.setAlpha(alpha);
         ((HybridTitle) getTitleView()).expand(expanded);
     }
