@@ -2,6 +2,8 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.browse;
 
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.os.Build;
+import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.LayoutInflater;
@@ -56,6 +58,38 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private boolean mIsFragmentCreated;
     private boolean mFocusOnContent;
     private CrashRestorer mCrashRestorer;
+    private boolean hybrid;
+    private View scrim;
+
+    @Override
+    protected int getOverlayHeadersWidth(boolean expanded) {
+        return hybrid ? HybridHeaders.dp(requireContext(), expanded ? 204 : 60) : 0;
+    }
+
+    @Override
+    public View onInflateTitleView(LayoutInflater inflater, ViewGroup parent, Bundle state) {
+        return hybrid ? new HybridTitle(parent.getContext()) : super.onInflateTitleView(inflater, parent, state);
+    }
+
+    @Override
+    public void showTitle(boolean show) {
+        super.showTitle(hybrid || show);
+    }
+
+    @Override
+    public void showTitle(int flags) {
+        super.showTitle(hybrid ? androidx.leanback.widget.TitleViewAdapter.FULL_VIEW_VISIBLE : flags);
+    }
+
+    private void updateMenu(boolean expanded, boolean animate) {
+        if (scrim == null) return;
+        float alpha = expanded ? 0.4f : 0f;
+        scrim.animate().cancel();
+        if (animate) scrim.animate().alpha(alpha).setDuration(expanded ? 250 : 200).start();
+        else scrim.setAlpha(alpha);
+        ((HybridTitle) getTitleView()).expand(expanded);
+    }
+
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -74,6 +108,8 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         mBrowsePresenter.setView(this);
         mProgressBarManager = new ProgressBarManager();
 
+        hybrid = Build.VERSION.SDK_INT >= 21 && MainUIData.instance(getContext())
+                .getColorScheme().browseThemeResId == R.style.App_Theme_AppleTv_Browse;
         setupAdapter();
         setupFragmentFactory();
         setupUi();
@@ -94,6 +130,21 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View root = super.onCreateView(inflater, container, savedInstanceState);
 
+        if (hybrid) {
+            ViewGroup frame = root.findViewById(R.id.browse_frame);
+            View dock = frame.findViewById(R.id.browse_headers_dock);
+            dock.setPadding(0, 0, 0, 0);
+            scrim = new View(requireContext());
+            scrim.setBackgroundColor(android.graphics.Color.BLACK);
+            frame.addView(scrim, frame.indexOfChild(dock), new ViewGroup.LayoutParams(-1, -1));
+            updateMenu(isShowingHeaders(), false);
+            setBrowseTransitionListener(new BrowseTransitionListener() {
+                @Override
+                public void onHeadersTransitionStart(boolean withHeaders) {
+                    updateMenu(withHeaders, true);
+                }
+            });
+        }
         mProgressBarManager.setRootView((ViewGroup) root);
 
         return root;
@@ -119,7 +170,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     @Override
     public HeadersSupportFragment onCreateHeadersSupportFragment() {
-        return new ExtendedHeadersSupportFragment();
+        return hybrid ? new HybridHeaders() : new ExtendedHeadersSupportFragment();
     }
 
     private void setupEventListeners() {
@@ -200,7 +251,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         setBrandColor(ContextCompat.getColor(getContext(), brandColorRes));
 
         // Set search icon color.
-        setSearchAffordanceColor(ContextCompat.getColor(getContext(), brandAccentColorRes));
+        if (!hybrid) setSearchAffordanceColor(ContextCompat.getColor(getContext(), brandAccentColorRes));
 
         setHeaderPresenterSelector(new PresenterSelector() {
             private final Map<Integer, Presenter> mPresenterMap = new HashMap<>();
@@ -210,7 +261,8 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 Presenter presenter = mPresenterMap.get(o.hashCode());
 
                 if (presenter == null) {
-                    presenter = new IconHeaderItemPresenter(getHeaderResId(o), getIconUrl(o));
+                    presenter = hybrid ? new HybridHeaders.Item(getHeaderResId(o), getIconUrl(o))
+                            : new IconHeaderItemPresenter(getHeaderResId(o), getIconUrl(o));
                     mPresenterMap.put(o.hashCode(), presenter);
                 }
 
@@ -441,6 +493,10 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     @Override
     public void onDestroyView() {
+        if (hybrid) {
+            setBrowseTransitionListener(null);
+            scrim = null;
+        }
         mSectionFragmentFactory.cleanup();
 
         super.onDestroyView();
@@ -464,6 +520,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     @Override
     public void onResume() {
         super.onResume();
+        updateMenu(isShowingHeaders(), false);
 
         if (!mIsFragmentCreated) {
             mBrowsePresenter.onViewResumed();

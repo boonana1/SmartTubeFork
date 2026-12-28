@@ -92,6 +92,5 @@ public class VideoRowsFragment extends MultipleRowsFragment {
     public void setExpand(boolean expand) {
         // force expand by default
         super.setExpand(true);
-        if (home != null) home.showRail(expand);
     }
 }

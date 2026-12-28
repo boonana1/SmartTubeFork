@@ -1335,6 +1335,9 @@ public class BrowseSupportFragment extends BaseSupportFragment {
                 mShowingHeaders
                         ? R.transition.lb_browse_headers_in : R.transition.lb_browse_headers_out);
 
+        if (getOverlayHeadersWidth(true) > 0) {
+            TransitionHelper.setDuration(mHeadersTransition, mShowingHeaders ? 250 : 200);
+        }
         TransitionHelper.addTransitionListener(mHeadersTransition, new TransitionListener() {
             @Override
             public void onTransitionStart(Object transition) {
@@ -1446,25 +1449,32 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         }
     }
 
+    /** Optional persistent header rail. Zero keeps the standard sliding headers. */
+    protected int getOverlayHeadersWidth(boolean expanded) {
+        return 0;
+    }
+
     private void setHeadersOnScreen(boolean onScreen) {
         MarginLayoutParams lp;
         View containerList;
         containerList = mHeadersSupportFragment.getView();
         lp = (MarginLayoutParams) containerList.getLayoutParams();
-        lp.setMarginStart(onScreen ? 0 : -mContainerListMarginStart);
+        int width = getOverlayHeadersWidth(onScreen);
+        if (width > 0) lp.width = width;
+        lp.setMarginStart(onScreen || width > 0 ? 0 : -mContainerListMarginStart);
         containerList.setLayoutParams(lp);
     }
 
     void showHeaders(boolean show) {
         if (DEBUG) Log.v(TAG, "showHeaders " + show);
-        mHeadersSupportFragment.setHeadersEnabled(show);
+        mHeadersSupportFragment.setHeadersEnabled(show || getOverlayHeadersWidth(show) > 0);
         setHeadersOnScreen(show);
         expandMainFragment(!show);
     }
 
     private void expandMainFragment(boolean expand) {
         MarginLayoutParams params = (MarginLayoutParams) mScaleFrameLayout.getLayoutParams();
-        params.setMarginStart(!expand ? mContainerListMarginStart : 0);
+        params.setMarginStart(!expand && getOverlayHeadersWidth(true) == 0 ? mContainerListMarginStart : 0);
         mScaleFrameLayout.setLayoutParams(params);
         mMainFragmentAdapter.setExpand(expand);
 

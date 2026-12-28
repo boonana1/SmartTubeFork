@@ -4,8 +4,11 @@ import android.annotation.TargetApi;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Outline;
+import android.text.TextUtils;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.util.Pair;
 import android.view.View;
 import android.view.ViewGroup;
@@ -30,6 +33,24 @@ final class HybridCards extends VideoCardPresenter {
             setSelectEffectEnabled(false);
             setShadowEnabled(false);
             enableChildRoundedCorners(false);
+        }
+
+        @Override
+        protected void onRowViewSelected(RowPresenter.ViewHolder holder, boolean selected) {
+            super.onRowViewSelected(holder, selected);
+            compact(holder);
+        }
+
+        @Override
+        protected void onRowViewExpanded(RowPresenter.ViewHolder holder, boolean expanded) {
+            super.onRowViewExpanded(holder, expanded);
+            compact(holder);
+        }
+
+        private void compact(RowPresenter.ViewHolder holder) {
+            View grid = ((ListRowPresenter.ViewHolder) holder).getGridView();
+            int gap = Math.round(grid.getResources().getDisplayMetrics().density * 6);
+            grid.setPadding(grid.getPaddingLeft(), gap, grid.getPaddingRight(), gap);
         }
 
         @Override
@@ -63,15 +84,22 @@ final class HybridCards extends VideoCardPresenter {
         card.setBackgroundColor(Color.TRANSPARENT);
         View info = card.findViewById(R.id.info_field);
         info.setBackgroundColor(Color.TRANSPARENT);
-        info.setPaddingRelative(0, info.getPaddingTop(), 0, info.getPaddingBottom());
+        info.setPaddingRelative(0, Math.round(3 * card.getResources().getDisplayMetrics().density), 0, 0);
+        info.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        // Limit the reserved space without disabling the existing focus marquee.
+        ComplexImageCardView videoCard = (ComplexImageCardView) card;
+        videoCard.setTitleLinesNum(1);
+        videoCard.setContentLinesNum(1);
         TextView title = card.findViewById(R.id.title_text);
         TextView subtitle = card.findViewById(R.id.content_text);
         if (title != null) {
+            title.setIncludeFontPadding(false);
             title.setTextColor(Color.WHITE);
             title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             title.setTextSize(14);
         }
         if (subtitle != null) {
+            subtitle.setIncludeFontPadding(false);
             subtitle.setTextColor(0xffbcc2cb);
             subtitle.setTypeface(Typeface.DEFAULT);
             subtitle.setTextSize(11);
@@ -91,18 +119,40 @@ final class HybridCards extends VideoCardPresenter {
         GradientDrawable ring = new GradientDrawable();
         ring.setCornerRadius(radius);
         ring.setStroke(Math.round(2 * density), Color.WHITE);
-        image.getOverlay().add(ring);
+        GradientDrawable halo = new GradientDrawable();
+        halo.setCornerRadius(radius);
+        halo.setStroke(Math.round(5 * density), 0x45c0e0ff);
+        LayerDrawable focus = new LayerDrawable(new android.graphics.drawable.Drawable[]{halo, ring});
+        image.getOverlay().add(focus);
         image.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
-                ring.setBounds(0, 0, r - l, b - t));
-        image.setTag(R.id.main_image_wrapper, ring);
+                focus.setBounds(0, 0, r - l, b - t));
+        image.setTag(R.id.main_image_wrapper, focus);
         updateCardBackgroundColor((ComplexImageCardView) card, card.isSelected());
         return holder;
     }
 
     @Override
+    public void onBindViewHolder(Presenter.ViewHolder holder, Object item) {
+        super.onBindViewHolder(holder, item);
+        CharSequence detail = ((Video) item).getSecondTitle();
+        if (detail != null) {
+            int first = TextUtils.indexOf(detail, '•');
+            int second = first < 0 ? -1 : TextUtils.indexOf(detail, '•', first + 1);
+            if (second > 0) ((ComplexImageCardView) holder.view).setContentText(detail.subSequence(0, second));
+        }
+        TextView badge = holder.view.findViewById(R.id.extra_text_badge);
+        if (badge != null && badge.getBackground() instanceof android.graphics.drawable.ColorDrawable) {
+            GradientDrawable shape = new GradientDrawable();
+            shape.setColor(((android.graphics.drawable.ColorDrawable) badge.getBackground()).getColor());
+            shape.setCornerRadius(4 * badge.getResources().getDisplayMetrics().density);
+            badge.setBackground(shape);
+        }
+    }
+
+    @Override
     protected void updateCardBackgroundColor(ComplexImageCardView card, boolean selected) {
         View image = card.findViewById(R.id.main_image_wrapper);
-        GradientDrawable ring = (GradientDrawable) image.getTag(R.id.main_image_wrapper);
+        LayerDrawable ring = (LayerDrawable) image.getTag(R.id.main_image_wrapper);
         if (ring != null) ring.setAlpha(selected ? 255 : 0);
     }
 }
