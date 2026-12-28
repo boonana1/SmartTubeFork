@@ -1,0 +1,157 @@
+package com.liskovsoft.smartyoutubetv2.tv.ui.dialogs;
+
+import android.annotation.TargetApi;
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.text.TextUtils;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter;
+import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridGlass;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridType;
+
+/** Keep the original preferences and back stack. Only style the video action sheet. */
+@TargetApi(21)
+final class HybridVideoMenu {
+    private final View host;
+    private final View dock;
+    private final Drawable oldBackground;
+    private final Drawable oldDock;
+    private final ViewOutlineProvider oldOutline;
+    private final float density;
+
+    HybridVideoMenu(View parent, View root) {
+        host = parent;
+        dock = parent.findViewById(R.id.settings_preference_fragment_container);
+        oldBackground = host.getBackground();
+        oldDock = dock.getBackground();
+        oldOutline = dock.getOutlineProvider();
+        density = root.getResources().getDisplayMetrics().density;
+        host.setBackgroundColor(0x79000000);
+        dock.setOutlineProvider(null);
+        dock.setBackground(null);
+        Object browse = BrowsePresenter.instance(root.getContext()).getView();
+        View page = browse instanceof BrowseFragment ? ((BrowseFragment) browse).getView() : null;
+        View source = page != null && page.isShown() ? page.findViewById(R.id.browse_container_dock) : null;
+        // The native dock already occupies 360dp on a 960dp-wide TV.
+        ViewGroup.MarginLayoutParams lp = root.getLayoutParams() instanceof ViewGroup.MarginLayoutParams
+                ? (ViewGroup.MarginLayoutParams) root.getLayoutParams()
+                : new android.widget.FrameLayout.LayoutParams(-1, -1);
+        lp.setMargins(0, dp(14), dp(14), dp(14));
+        root.setLayoutParams(lp);
+        root.setBackground(HybridGlass.panel(source, true, 0.375f, density));
+        root.setPadding(dp(10), dp(12), dp(10), dp(12));
+        View list = root.findViewById(R.id.list);
+        if (list != null) {
+            list.setBackground(null);
+            list.setPadding(0, 0, 0, 0);
+        }
+        View titleBar = root.findViewById(R.id.decor_title_container);
+        if (titleBar != null) {
+            titleBar.setElevation(0);
+            titleBar.setBackground(null);
+        }
+        TextView title = root.findViewById(R.id.decor_title);
+        if (title != null) {
+            title.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            if (title.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) title.getLayoutParams();
+                params.setMarginStart(dp(10));
+                params.setMarginEnd(dp(10));
+                params.topMargin = dp(3);
+            }
+            title.setTextSize(20);
+            title.setTextColor(Color.WHITE);
+            title.setMaxLines(2);
+            HybridType.apply(title, 700);
+        }
+        if (root instanceof LinearLayout && titleBar != null) {
+            LinearLayout panel = (LinearLayout) root;
+            int index = panel.indexOfChild(titleBar) + 1;
+            Video video = VideoMenuPresenter.sVideoHolder.get();
+            if (video != null) {
+                String author = video.getAuthor();
+                String info = TextUtils.isEmpty(author) ? video.badge :
+                        TextUtils.isEmpty(video.badge) ? author : author + " · " + video.badge;
+                if (!TextUtils.isEmpty(info)) {
+                    TextView detail = new TextView(root.getContext());
+                    detail.setText(info);
+                    detail.setSingleLine();
+                    detail.setEllipsize(TextUtils.TruncateAt.END);
+                    detail.setTextColor(0xffcbd1da);
+                    detail.setTextSize(13);
+                    detail.setPaddingRelative(dp(10), dp(3), dp(10), 0);
+                    HybridType.apply(detail, 400);
+                    panel.addView(detail, index++, new LinearLayout.LayoutParams(-1, -2));
+                }
+            }
+            View rule = new View(root.getContext());
+            rule.setBackgroundColor(0x55ffffff);
+            LinearLayout.LayoutParams line = new LinearLayout.LayoutParams(-1, 1);
+            line.setMargins(dp(10), dp(10), dp(10), dp(10));
+            panel.addView(rule, index, line);
+        }
+        root.setTranslationX(dp(28));
+        root.setAlpha(0f);
+        root.animate().alpha(1f).translationX(0).setDuration(185)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
+    }
+
+    private int dp(int value) {
+        return Math.round(density * value);
+    }
+
+    void restore() {
+        host.setBackground(oldBackground);
+        dock.setBackground(oldDock);
+        dock.setOutlineProvider(oldOutline);
+    }
+
+    static void bind(View row) {
+        int[] focus = {android.R.attr.state_focused};
+        ColorStateList colors = new ColorStateList(new int[][]{focus, new int[0]},
+                new int[]{0xff11151b, Color.WHITE});
+        GradientDrawable active = new GradientDrawable();
+        active.setColor(0xfffafaf9);
+        active.setCornerRadius(10 * row.getResources().getDisplayMetrics().density);
+        StateListDrawable background = new StateListDrawable();
+        background.addState(focus, active);
+        row.setBackground(background);
+        TextView label = row.findViewById(android.R.id.title);
+        label.setTextColor(colors);
+        HybridType.apply(label, row.isFocused() ? 700 : 500);
+        row.setOnFocusChangeListener((v, focused) -> HybridType.apply(label, focused ? 700 : 500));
+        ImageView icon = row.findViewById(android.R.id.icon);
+        icon.setImageTintList(colors);
+        icon.setImageResource(iconFor(row.getContext(), label.getText()));
+        icon.setVisibility(View.VISIBLE);
+    }
+
+    private static int iconFor(Context c, CharSequence label) {
+        if (TextUtils.equals(label, c.getText(R.string.dialog_add_to_playlist))) return R.drawable.hybrid_list_add;
+        if (TextUtils.equals(label, c.getText(R.string.add_video_to_new_playlist))) return R.drawable.hybrid_add;
+        if (TextUtils.equals(label, c.getText(R.string.dialog_block_channel))) return R.drawable.hybrid_blocked_channels;
+        if (TextUtils.equals(label, c.getText(R.string.play_next))) return R.drawable.hybrid_user_playlists;
+        if (TextUtils.equals(label, c.getText(R.string.open_channel))) return R.drawable.hybrid_channel_uploads;
+        if (TextUtils.equals(label, c.getText(R.string.open_playlist))) return R.drawable.hybrid_my_videos;
+        if (TextUtils.equals(label, c.getText(R.string.subscribe_unsubscribe_from_channel))
+                || TextUtils.equals(label, c.getText(R.string.subscribe_to_channel))
+                || TextUtils.equals(label, c.getText(R.string.unsubscribe_from_channel))) return R.drawable.hybrid_notifications;
+        if (TextUtils.equals(label, c.getText(R.string.pin_playlist))) return R.drawable.hybrid_pin;
+        if (TextUtils.equals(label, c.getText(R.string.save_playlist))) return R.drawable.hybrid_layers;
+        return R.drawable.hybrid_more;
+    }
+}

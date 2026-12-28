@@ -27,6 +27,7 @@ import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 final class HybridHome extends FrameLayout {
     static final int SURFACE = 0xff0a1018;
     private static final int PREVIEW_DELAY_MS = 400;
+    private final BrowseFragment owner;
     private final RequestManager images;
     private final ImageView backdrop;
     private final TextView title;
@@ -40,6 +41,7 @@ final class HybridHome extends FrameLayout {
 
     HybridHome(BrowseFragment browse, View rows) {
         super(rows.getContext());
+        owner = browse;
         this.rows = rows;
         density = getResources().getDisplayMetrics().density;
         images = Glide.with(browse);
@@ -51,7 +53,7 @@ final class HybridHome extends FrameLayout {
         backdrop = new ImageView(getContext());
         backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
         banner.addView(backdrop, new LayoutParams(MATCH_PARENT, MATCH_PARENT));
-        shade(GradientDrawable.Orientation.LEFT_RIGHT, 0xf30a1018, 0xcd0a1018, 0x800a1018, 0x460a1018, 0x1a0a1018);
+        shade(GradientDrawable.Orientation.LEFT_RIGHT, 0xf30a1018, 0xcd0a1018, 0x770a1018, 0x290a1018, 0x080a1018);
         shade(GradientDrawable.Orientation.TOP_BOTTOM, 0x410a1018, 0x080a1018, 0x120a1018, SURFACE);
 
         TextView heading = label(22, Color.WHITE);
@@ -99,7 +101,7 @@ final class HybridHome extends FrameLayout {
     protected void onMeasure(int widthSpec, int heightSpec) {
         int height = MeasureSpec.getSize(heightSpec);
         int start = Math.max(dp(146), Math.round(height * 0.29f));
-        caption.getLayoutParams().width = Math.round(MeasureSpec.getSize(widthSpec) * 0.62f);
+        caption.getLayoutParams().width = Math.round(MeasureSpec.getSize(widthSpec) * 0.57f);
         ((LayoutParams) rows.getLayoutParams()).topMargin = start;
         banner.getLayoutParams().height = start + dp(40);
         super.onMeasure(widthSpec, heightSpec);
@@ -136,10 +138,11 @@ final class HybridHome extends FrameLayout {
         detail.setText(video.getSecondTitle());
         String thumbnail = video.getCardImageUrl();
         String url = TextUtils.isEmpty(video.bgImageUrl) ? thumbnail : video.bgImageUrl;
-        images.load(url).override(1280, 720)
-                .error(images.load(thumbnail).override(960, 540))
+        images.load(url).disallowHardwareConfig().override(1280, 720)
+                .error(images.load(thumbnail).disallowHardwareConfig().override(960, 540))
                 .transition(DrawableTransitionOptions.withCrossFade(240))
                 .into(backdrop);
+        owner.scheduleGlassRefresh();
     }
 
     void clearPreview() {

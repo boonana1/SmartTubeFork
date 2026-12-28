@@ -45,6 +45,7 @@ import java.util.List;
 import java.util.Map;
 
 public class VideoMenuPresenter extends BaseMenuPresenter {
+    public static final int VIDEO_MENU_ID = 0x564944;
     private static final String TAG = VideoMenuPresenter.class.getSimpleName();
     private final MediaItemService mMediaItemService;
     private final AppDialogPresenter mDialogPresenter;
@@ -195,6 +196,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
         if (!mDialogPresenter.isEmpty()) {
             String title = mVideo != null ? mVideo.getTitle() : null;
             // No need to add author because: 1) This could be a channel card. 2) This info isn't so important.
+            mDialogPresenter.setId(VIDEO_MENU_ID);
             mDialogPresenter.showDialog(title);
         }
     }
@@ -215,6 +217,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
 
         if (!mDialogPresenter.isEmpty()) {
             String title = mVideo != null ? mVideo.getTitle() : null;
+            mDialogPresenter.setId(VIDEO_MENU_ID);
             mDialogPresenter.showDialog(title);
         }
     }

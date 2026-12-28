@@ -63,7 +63,7 @@ final class HybridCards extends VideoCardPresenter {
             stroke.setStrokeWidth(dp);
             for (int i = 1; i <= 5; i++) {
                 bounds.inset(-dp, -dp);
-                stroke.setAlpha(10 * (6 - i));
+                stroke.setAlpha(7 * (6 - i));
                 float radius = (10 + i) * dp;
                 canvas.drawRoundRect(bounds, radius, radius, stroke);
             }
@@ -122,6 +122,11 @@ final class HybridCards extends VideoCardPresenter {
     }
 
     @Override
+    protected com.bumptech.glide.request.RequestOptions cardImageOptions() {
+        return super.cardImageOptions().disallowHardwareConfig();
+    }
+
+    @Override
     protected Pair<Integer, Integer> getCardDimensPx(Context context) {
         float scale = MainUIData.instance(context).getVideoGridScale();
         int width = gridWidth > 0 ? gridWidth : Math.round(232 * context.getResources().getDisplayMetrics().density * scale);
@@ -146,7 +151,7 @@ final class HybridCards extends VideoCardPresenter {
         if (title != null) {
             title.setIncludeFontPadding(false);
             title.setTextColor(Color.WHITE);
-            HybridType.apply(title, 500);
+            HybridType.apply(title, 600);
             title.setTextSize(14);
         }
         if (subtitle != null) {
@@ -195,6 +200,7 @@ final class HybridCards extends VideoCardPresenter {
             badge.setBackground(shape);
             int pad = Math.round(2 * badge.getResources().getDisplayMetrics().density);
             badge.setPadding(2 * pad, pad, 2 * pad, pad);
+            badge.setTextSize(12);
             badge.setTextColor(Color.WHITE);
             HybridType.apply(badge, 500);
         }

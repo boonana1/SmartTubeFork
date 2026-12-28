@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Set;
 
 public class AppPreferenceManager {
+    boolean hybridActions;
     private final Context mContext;
     private final Runnable mOnChange;
 
@@ -124,6 +125,7 @@ public class AppPreferenceManager {
                 public void onBindViewHolder(PreferenceViewHolder holder) {
                     super.onBindViewHolder(holder);
                     View itemView = holder.itemView;
+                    if (hybridActions && android.os.Build.VERSION.SDK_INT >= 21) HybridVideoMenu.bind(itemView);
                     itemView.setOnLongClickListener(v -> {
                         item.onLongPress();
                         return true;
@@ -132,6 +134,7 @@ public class AppPreferenceManager {
             };
             preference.setPersistent(false);
             preference.setTitle(item.getTitle());
+            if (hybridActions) preference.setLayoutResource(R.layout.hybrid_action);
             preference.setOnPreferenceClickListener(pref -> {
                 item.onSelect(true);
                 return true;

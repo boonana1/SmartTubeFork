@@ -1,6 +1,8 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.dialogs;
 
 import android.app.Fragment;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter;
+import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import android.app.FragmentTransaction;
 import android.content.Context;
 import android.os.Bundle;
@@ -116,6 +118,9 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
 
     private AppPreferenceFragment buildPreferenceFragment(List<OptionCategory> categories, CharSequence title) {
         AppPreferenceFragment fragment = new AppPreferenceFragment();
+        fragment.hybridActions = android.os.Build.VERSION.SDK_INT >= 21 && mId == VideoMenuPresenter.VIDEO_MENU_ID
+                && !mIsTransparent && !mIsOverlay && MainUIData.instance(getActivity())
+                .getColorScheme().browseThemeResId == R.style.App_Theme_AppleTv_Browse;
         fragment.setCategories(categories);
         fragment.setTitle(title);
         fragment.enableTransparent(mIsTransparent);
@@ -296,6 +301,8 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
     
     public static class AppPreferenceFragment extends LeanbackPreferenceFragment {
         private static final String TAG = AppPreferenceFragment.class.getSimpleName();
+        private boolean hybridActions;
+        private HybridVideoMenu sheet;
         private List<OptionCategory> mCategories;
         private Context mExtractedContext;
         private AppPreferenceManager mManager;
@@ -308,6 +315,7 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
             mExtractedContext = (Context) Helpers.getField(this, "mStyledContext");
             // Note, don't use external manager (probable focus lost and visual bugs)
             mManager = new AppPreferenceManager(mExtractedContext);
+            mManager.hybridActions = hybridActions;
 
             initPrefs();
 
@@ -326,6 +334,26 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
             }
 
             return view;
+        }
+
+        @Override
+        public void onViewCreated(View view, Bundle state) {
+            super.onViewCreated(view, state);
+            if (hybridActions && android.os.Build.VERSION.SDK_INT >= 21 && getParentFragment() != null) {
+                View parent = getParentFragment().getView();
+                if (parent != null && parent.findViewById(R.id.settings_preference_fragment_container) != null) {
+                    sheet = new HybridVideoMenu(parent, view);
+                }
+            }
+        }
+
+        @Override
+        public void onDestroyView() {
+            if (sheet != null && android.os.Build.VERSION.SDK_INT >= 21) {
+                sheet.restore();
+                sheet = null;
+            }
+            super.onDestroyView();
         }
 
         private void initPrefs() {

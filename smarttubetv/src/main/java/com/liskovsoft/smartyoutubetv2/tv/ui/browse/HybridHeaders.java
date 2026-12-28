@@ -40,18 +40,25 @@ public final class HybridHeaders extends ExtendedHeadersSupportFragment {
         return shape;
     }
 
+    void refreshGlass(View content, boolean expanded) {
+        View view = getView();
+        if (view == null) return;
+        Context c = view.getContext();
+        float fraction = content == null || content.getWidth() == 0 ? 0.21f :
+                Math.min(1f, (float) dp(c, expanded ? 204 : 60) / content.getWidth());
+        view.setBackground(new InsetDrawable(HybridGlass.panel(content, false, fraction,
+                c.getResources().getDisplayMetrics().density), dp(c, 10), dp(c, 14), 0, dp(c, 14)));
+        view.setPaddingRelative(dp(c, 16), dp(c, 96), dp(c, 6), dp(c, 20));
+    }
+
     @Override
     public void onViewCreated(View view, Bundle state) {
         FocusHighlightHelper.setupHeaderItemFocusHighlight(getBridgeAdapter(), false);
         super.onViewCreated(view, state);
         Context c = view.getContext();
-        GradientDrawable panel = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xe52a3949, 0xee192330, 0xf4141e28});
-        panel.setStroke(Math.max(1, dp(c, 1) / 2), 0x1affffff);
+        refreshGlass(null, false);
         if (android.os.Build.VERSION.SDK_INT >= 21) view.setElevation(dp(c, 6));
-        panel.setCornerRadius(dp(c, 14));
-        view.setBackground(new InsetDrawable(panel, dp(c, 10), dp(c, 14), 0, dp(c, 14)));
-        view.setPaddingRelative(dp(c, 16), dp(c, 96), dp(c, 6), dp(c, 20));
+
         view.findViewById(R.id.fade_out_edge).setVisibility(View.GONE);
         VerticalGridView grid = getVerticalGridView();
         grid.setBackgroundColor(Color.TRANSPARENT);
@@ -122,6 +129,18 @@ public final class HybridHeaders extends ExtendedHeadersSupportFragment {
             ImageView glyph = row.findViewById(R.id.header_icon);
             glyph.setLayoutParams(new LinearLayout.LayoutParams(dp(c, 38), dp(c, 34)));
             glyph.setPadding(dp(c, 8), dp(c, 6), dp(c, 8), dp(c, 6));
+            if (photo && android.os.Build.VERSION.SDK_INT >= 21) {
+                glyph.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                glyph.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                    @Override
+                    public void getOutline(View v, android.graphics.Outline outline) {
+                        outline.setRoundRect(dp(c, 6), dp(c, 8), v.getWidth() - dp(c, 6),
+                                v.getHeight() - dp(c, 8), dp(c, 4));
+                    }
+                });
+                glyph.setPadding(dp(c, 6), dp(c, 8), dp(c, 6), dp(c, 8));
+                glyph.setClipToOutline(true);
+            }
             glyph.setDuplicateParentStateEnabled(true);
             if (!photo && android.os.Build.VERSION.SDK_INT >= 21) glyph.setImageTintList(colors);
             TextView label = row.findViewById(R.id.header_label);

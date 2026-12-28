@@ -59,6 +59,10 @@ final class HybridTitle extends NavigateTitleView {
         HybridType.apply(brand, 700);
         brand.setPaddingRelative(dp(c, 7), 0, dp(c, 18), 0);
         branding.addView(brand);
+        View divider = new View(c);
+        divider.setBackgroundColor(0x88ffffff);
+        branding.addView(divider, Math.max(1, dp(c, 1) / 2), dp(c, 16));
+        clock.setPaddingRelative(dp(c, 14), 0, 0, 0);
         clock.setTextSize(16);
         HybridType.apply(clock, 500);
         branding.addView(clock);
@@ -95,7 +99,7 @@ final class HybridTitle extends NavigateTitleView {
         button.topMargin = dp(c, top - 8);
         orb.setOrbFocusAnimationEnabled(false);
         orb.setTranslationX(getLayoutDirection() == LAYOUT_DIRECTION_RTL ? -dp(c, 9) : dp(c, 9));
-        float scale = orb == search ? 0.46f : 0.54f;
+        float scale = orb == search ? 0.65f : 0.50f;
         orb.setScaleX(scale);
         orb.setScaleY(scale);
         addView(orb, button);

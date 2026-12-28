@@ -60,6 +60,20 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private CrashRestorer mCrashRestorer;
     private boolean hybrid;
     private View scrim;
+    private boolean menuOpen;
+    private final Runnable refreshGlass = () -> {
+        if (scrim != null && getView() != null && getHeadersSupportFragment() instanceof HybridHeaders) {
+            ((HybridHeaders) getHeadersSupportFragment()).refreshGlass(
+                    getView().findViewById(R.id.browse_container_dock), menuOpen);
+        }
+    };
+
+    public void scheduleGlassRefresh() {
+        if (scrim != null) {
+            scrim.removeCallbacks(refreshGlass);
+            scrim.postDelayed(refreshGlass, 320);
+        }
+    }
 
     @Override
     protected int getOverlayHeadersWidth(boolean expanded) {
@@ -83,7 +97,11 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     private void updateMenu(boolean expanded, boolean animate) {
         if (scrim == null) return;
-        float alpha = expanded ? 0.4f : 0f;
+        menuOpen = expanded;
+        scrim.removeCallbacks(refreshGlass);
+        if (animate && expanded) refreshGlass.run();
+        else scheduleGlassRefresh();
+        float alpha = expanded ? 0.42f : 0f;
         scrim.animate().cancel();
         if (animate && Build.VERSION.SDK_INT >= 21) scrim.animate().alpha(alpha)
                 .setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0.8f, 0.2f, 1f))
@@ -208,6 +226,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 (row) -> {
                     focusOnContentIfNeeded();
                     mBrowsePresenter.onSectionFocused(getSelectedHeaderId());
+                    scheduleGlassRefresh();
                 }
         );
 
@@ -497,6 +516,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     public void onDestroyView() {
         if (hybrid) {
             setBrowseTransitionListener(null);
+            if (scrim != null) scrim.removeCallbacks(refreshGlass);
             scrim = null;
         }
         mSectionFragmentFactory.cleanup();
