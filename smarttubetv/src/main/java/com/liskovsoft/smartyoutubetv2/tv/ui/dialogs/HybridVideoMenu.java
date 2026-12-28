@@ -28,17 +28,31 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridType;
 final class HybridVideoMenu {
     private final View host;
     private final View dock;
-    private final Drawable oldBackground;
-    private final Drawable oldDock;
-    private final float oldElevation;
+    // Fragment transitions may attach the next sheet before destroying the previous one.
+    // Keep the original dock state until the last sheet leaves.
+    private static final class Backdrop {
+        final Drawable background;
+        final Drawable dockBackground;
+        final float elevation;
+        int users;
+
+        Backdrop(View host, View dock) {
+            background = host.getBackground();
+            dockBackground = dock.getBackground();
+            elevation = dock.getElevation();
+        }
+    }
+
+    private final Backdrop backdrop;
     private final float density;
 
     HybridVideoMenu(View parent, View root, boolean videoDetails) {
         host = parent;
         dock = parent.findViewById(R.id.settings_preference_fragment_container);
-        oldBackground = host.getBackground();
-        oldDock = dock.getBackground();
-        oldElevation = dock.getElevation();
+        Object active = host.getTag(R.id.settings_preference_fragment_container);
+        backdrop = active instanceof Backdrop ? (Backdrop) active : new Backdrop(host, dock);
+        host.setTag(R.id.settings_preference_fragment_container, backdrop);
+        backdrop.users++;
         density = root.getResources().getDisplayMetrics().density;
         host.setBackgroundColor(0x79000000);
         // Leanback delegates to its own outline provider whenever this dock has children.
@@ -116,9 +130,11 @@ final class HybridVideoMenu {
     }
 
     void restore() {
-        host.setBackground(oldBackground);
-        dock.setBackground(oldDock);
-        dock.setElevation(oldElevation);
+        if (--backdrop.users != 0) return;
+        host.setTag(R.id.settings_preference_fragment_container, null);
+        host.setBackground(backdrop.background);
+        dock.setBackground(backdrop.dockBackground);
+        dock.setElevation(backdrop.elevation);
     }
 
     void styleChoices(View root) {

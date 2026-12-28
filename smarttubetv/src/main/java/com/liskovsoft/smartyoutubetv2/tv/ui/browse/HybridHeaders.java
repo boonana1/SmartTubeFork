@@ -72,6 +72,7 @@ public final class HybridHeaders extends ExtendedHeadersSupportFragment {
         grid.setClipChildren(true);
         // Keep Settings in the same adapter and D-pad order. Only use spare
         // space when it is the final item and the whole list fits.
+        Runnable placeFooter = () -> alignSettings(grid);
         grid.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> alignSettings(grid));
         // Leanback wraps each header in a FrameLayout. Its width must follow the drawer,
         // even while its label is measured at zero width in the compact state.
@@ -79,12 +80,19 @@ public final class HybridHeaders extends ExtendedHeadersSupportFragment {
             @Override
             public void onChildViewAttachedToWindow(View child) {
                 child.getLayoutParams().width = ViewGroup.LayoutParams.MATCH_PARENT;
+                // Adapter updates can finish without a change to the grid bounds.
+                grid.removeCallbacks(placeFooter);
+                grid.post(placeFooter);
                 child.setActivated(grid.getChildAdapterPosition(child) == grid.getSelectedPosition());
             }
 
             @Override
             public void onChildViewDetachedFromWindow(View child) {
                 child.setTranslationY(0);
+                if (grid.isAttachedToWindow()) {
+                    grid.removeCallbacks(placeFooter);
+                    grid.post(placeFooter);
+                }
                 child.setActivated(false);
             }
         });
@@ -108,8 +116,8 @@ public final class HybridHeaders extends ExtendedHeadersSupportFragment {
             View label = child.findViewById(R.id.header_label);
             if (label == null) continue;
             boolean footer = Boolean.TRUE.equals(label.getTag(R.id.header_label))
-                    && grid.getChildAdapterPosition(child) == count - 1
-                    && grid.getChildCount() == count;
+                    && grid.getChildLayoutPosition(child) == count - 1
+                    && grid.getChildCount() >= count && grid.getHeight() >= count * dp(grid.getContext(), 36) - dp(grid.getContext(), 2);
             child.setTranslationY(footer ? Math.max(0, grid.getHeight() - grid.getPaddingBottom()
                     - child.getBottom() - dp(grid.getContext(), 4)) : 0);
         }
