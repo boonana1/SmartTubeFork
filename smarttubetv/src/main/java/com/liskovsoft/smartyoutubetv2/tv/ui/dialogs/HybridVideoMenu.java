@@ -10,7 +10,6 @@ import android.graphics.drawable.StateListDrawable;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -30,7 +29,7 @@ final class HybridVideoMenu {
     private final View dock;
     private final Drawable oldBackground;
     private final Drawable oldDock;
-    private final ViewOutlineProvider oldOutline;
+    private final float oldElevation;
     private final float density;
 
     HybridVideoMenu(View parent, View root) {
@@ -38,10 +37,11 @@ final class HybridVideoMenu {
         dock = parent.findViewById(R.id.settings_preference_fragment_container);
         oldBackground = host.getBackground();
         oldDock = dock.getBackground();
-        oldOutline = dock.getOutlineProvider();
+        oldElevation = dock.getElevation();
         density = root.getResources().getDisplayMetrics().density;
         host.setBackgroundColor(0x79000000);
-        dock.setOutlineProvider(null);
+        // Leanback delegates to its own outline provider whenever this dock has children.
+        dock.setElevation(0f);
         dock.setBackground(null);
         Object browse = BrowsePresenter.instance(root.getContext()).getView();
         View page = browse instanceof BrowseFragment ? ((BrowseFragment) browse).getView() : null;
@@ -117,7 +117,7 @@ final class HybridVideoMenu {
     void restore() {
         host.setBackground(oldBackground);
         dock.setBackground(oldDock);
-        dock.setOutlineProvider(oldOutline);
+        dock.setElevation(oldElevation);
     }
 
     static void bind(View row) {
