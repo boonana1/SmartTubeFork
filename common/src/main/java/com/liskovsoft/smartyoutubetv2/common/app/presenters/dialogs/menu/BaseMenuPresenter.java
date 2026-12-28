@@ -30,6 +30,7 @@ import io.reactivex.Observable;
 import java.util.List;
 
 public abstract class BaseMenuPresenter extends BasePresenter<Void> {
+    public static final int CONTEXT_MENU_ID = 0x434d55;
     private final MediaServiceManager mServiceManager;
     private boolean mIsPinToSidebarEnabled;
     private boolean mIsSaveRemovePlaylistEnabled;

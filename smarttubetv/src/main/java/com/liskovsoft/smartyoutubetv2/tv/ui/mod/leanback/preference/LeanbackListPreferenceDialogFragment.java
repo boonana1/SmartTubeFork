@@ -17,6 +17,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.preference;
 
 import android.annotation.SuppressLint;
+import com.liskovsoft.smartyoutubetv2.tv.ui.dialogs.AppDialogFragment;
 import android.content.Context;
 import android.net.Uri;
 import android.os.Bundle;
@@ -44,6 +45,25 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class LeanbackListPreferenceDialogFragment extends LeanbackPreferenceDialogFragment {
+
+    private Runnable restoreMenu;
+
+    @Override
+    public void onViewCreated(View view, Bundle state) {
+        super.onViewCreated(view, state);
+        if (getParentFragment() instanceof AppDialogFragment) {
+            restoreMenu = ((AppDialogFragment) getParentFragment()).styleNestedMenu(view);
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (restoreMenu != null) {
+            restoreMenu.run();
+            restoreMenu = null;
+        }
+        super.onDestroyView();
+    }
 
     private static final String SAVE_STATE_IS_MULTI =
             "LeanbackListPreferenceDialogFragment.isMulti";

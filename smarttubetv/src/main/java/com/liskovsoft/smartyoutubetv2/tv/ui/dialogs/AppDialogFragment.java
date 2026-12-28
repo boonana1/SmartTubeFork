@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.dialogs;
 
 import android.app.Fragment;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.BaseMenuPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import android.app.FragmentTransaction;
@@ -47,6 +48,15 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
     private boolean mIsOverlay;
     private boolean mIsPaused;
     private int mId;
+    private boolean hybridMenu;
+
+    public Runnable styleNestedMenu(View root) {
+        if (!hybridMenu || android.os.Build.VERSION.SDK_INT < 21 || getView() == null
+                || getView().findViewById(R.id.settings_preference_fragment_container) == null) return null;
+        HybridVideoMenu panel = new HybridVideoMenu(getView(), root, false);
+        panel.styleChoices(root);
+        return panel::restore;
+    }
 
     private static final String PREFERENCE_FRAGMENT_TAG =
             "androidx.leanback.preference.LeanbackSettingsFragment.PREFERENCE_FRAGMENT";
@@ -118,9 +128,8 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
 
     private AppPreferenceFragment buildPreferenceFragment(List<OptionCategory> categories, CharSequence title) {
         AppPreferenceFragment fragment = new AppPreferenceFragment();
-        fragment.hybridActions = android.os.Build.VERSION.SDK_INT >= 21 && mId == VideoMenuPresenter.VIDEO_MENU_ID
-                && !mIsTransparent && !mIsOverlay && MainUIData.instance(getActivity())
-                .getColorScheme().browseThemeResId == R.style.App_Theme_AppleTv_Browse;
+        fragment.hybridActions = hybridMenu;
+        fragment.videoDetails = mId == VideoMenuPresenter.VIDEO_MENU_ID;
         fragment.setCategories(categories);
         fragment.setTitle(title);
         fragment.enableTransparent(mIsTransparent);
@@ -138,6 +147,11 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
         mIsTransparent = stackIsEmpty ? isTransparent : mIsTransparent;
         mIsOverlay = isOverlay;
         mId = id;
+        boolean contextMenu = id == VideoMenuPresenter.VIDEO_MENU_ID || id == BaseMenuPresenter.CONTEXT_MENU_ID;
+        boolean nested = hybridMenu && getChildFragmentManager().findFragmentByTag(PREFERENCE_FRAGMENT_TAG) != null;
+        hybridMenu = android.os.Build.VERSION.SDK_INT >= 21 && (contextMenu || nested)
+                && !mIsTransparent && !mIsOverlay && MainUIData.instance(getActivity())
+                .getColorScheme().browseThemeResId == R.style.App_Theme_AppleTv_Browse;
 
         if (isExpandable && categories != null && categories.size() == 1) {
             OptionCategory category = categories.get(0);
@@ -302,6 +316,7 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
     public static class AppPreferenceFragment extends LeanbackPreferenceFragment {
         private static final String TAG = AppPreferenceFragment.class.getSimpleName();
         private boolean hybridActions;
+        private boolean videoDetails;
         private HybridVideoMenu sheet;
         private List<OptionCategory> mCategories;
         private Context mExtractedContext;
@@ -342,7 +357,7 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
             if (hybridActions && android.os.Build.VERSION.SDK_INT >= 21 && getParentFragment() != null) {
                 View parent = getParentFragment().getView();
                 if (parent != null && parent.findViewById(R.id.settings_preference_fragment_container) != null) {
-                    sheet = new HybridVideoMenu(parent, view);
+                    sheet = new HybridVideoMenu(parent, view, videoDetails);
                 }
             }
         }

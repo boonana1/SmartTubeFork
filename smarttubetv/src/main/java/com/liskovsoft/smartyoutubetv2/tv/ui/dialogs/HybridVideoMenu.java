@@ -11,6 +11,7 @@ import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import androidx.recyclerview.widget.RecyclerView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -22,7 +23,7 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridGlass;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridType;
 
-/** Keep the original preferences and back stack. Only style the video action sheet. */
+/** Keep the original preferences and back stack. Share the sheet across browse actions. */
 @TargetApi(21)
 final class HybridVideoMenu {
     private final View host;
@@ -32,7 +33,7 @@ final class HybridVideoMenu {
     private final float oldElevation;
     private final float density;
 
-    HybridVideoMenu(View parent, View root) {
+    HybridVideoMenu(View parent, View root, boolean videoDetails) {
         host = parent;
         dock = parent.findViewById(R.id.settings_preference_fragment_container);
         oldBackground = host.getBackground();
@@ -81,7 +82,7 @@ final class HybridVideoMenu {
         if (root instanceof LinearLayout && titleBar != null) {
             LinearLayout panel = (LinearLayout) root;
             int index = panel.indexOfChild(titleBar) + 1;
-            Video video = VideoMenuPresenter.sVideoHolder.get();
+            Video video = videoDetails ? VideoMenuPresenter.sVideoHolder.get() : null;
             if (video != null) {
                 String author = video.getAuthor();
                 String info = TextUtils.isEmpty(author) ? video.badge :
@@ -120,22 +121,56 @@ final class HybridVideoMenu {
         dock.setElevation(oldElevation);
     }
 
-    static void bind(View row) {
-        int[] focus = {android.R.attr.state_focused};
-        ColorStateList colors = new ColorStateList(new int[][]{focus, new int[0]},
+    void styleChoices(View root) {
+        View list = root.findViewById(android.R.id.list);
+        if (!(list instanceof RecyclerView)) return;
+        RecyclerView choices = (RecyclerView) list;
+        choices.setBackground(null);
+        choices.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
+            @Override
+            public void onChildViewAttachedToWindow(View row) {
+                TextView title = row.findViewById(android.R.id.title);
+                if (title == null) return;
+                bindLabel(row, title);
+            }
+
+            @Override
+            public void onChildViewDetachedFromWindow(View row) {}
+        });
+    }
+
+    private static ColorStateList actionColors() {
+        return new ColorStateList(new int[][]{{android.R.attr.state_focused}, new int[0]},
                 new int[]{0xff11151b, Color.WHITE});
+    }
+
+    private static void bindLabel(View row, TextView label) {
+        int[] focus = {android.R.attr.state_focused};
+
         GradientDrawable active = new GradientDrawable();
         active.setColor(0xfffafaf9);
         active.setCornerRadius(10 * row.getResources().getDisplayMetrics().density);
         StateListDrawable background = new StateListDrawable();
         background.addState(focus, active);
         row.setBackground(background);
+        View button = row.findViewById(R.id.button);
+        View.OnFocusChangeListener focusStyle = (v, focused) -> {
+            int color = focused ? 0xff11151b : Color.WHITE;
+            label.setTextColor(color);
+            HybridType.apply(label, focused ? 700 : 500);
+            if (button instanceof android.widget.CompoundButton) {
+                ((android.widget.CompoundButton) button).setButtonTintList(ColorStateList.valueOf(color));
+            }
+        };
+        focusStyle.onFocusChange(row, row.isFocused());
+        row.setOnFocusChangeListener(focusStyle);
+    }
+
+    static void bind(View row) {
         TextView label = row.findViewById(android.R.id.title);
-        label.setTextColor(colors);
-        HybridType.apply(label, row.isFocused() ? 700 : 500);
-        row.setOnFocusChangeListener((v, focused) -> HybridType.apply(label, focused ? 700 : 500));
+        bindLabel(row, label);
         ImageView icon = row.findViewById(android.R.id.icon);
-        icon.setImageTintList(colors);
+        icon.setImageTintList(actionColors());
         icon.setImageResource(iconFor(row.getContext(), label.getText()));
         icon.setVisibility(View.VISIBLE);
     }
@@ -152,6 +187,11 @@ final class HybridVideoMenu {
                 || TextUtils.equals(label, c.getText(R.string.unsubscribe_from_channel))) return R.drawable.hybrid_notifications;
         if (TextUtils.equals(label, c.getText(R.string.pin_playlist))) return R.drawable.hybrid_pin;
         if (TextUtils.equals(label, c.getText(R.string.save_playlist))) return R.drawable.hybrid_layers;
+        if (TextUtils.equals(label, c.getText(R.string.refresh_section))) return R.drawable.hybrid_refresh;
+        if (TextUtils.equals(label, c.getText(R.string.unpin_from_sidebar))) return R.drawable.hybrid_unpin;
+        if (TextUtils.equals(label, c.getText(R.string.move_section_up))) return R.drawable.hybrid_up;
+        if (TextUtils.equals(label, c.getText(R.string.move_section_down))) return R.drawable.hybrid_down;
+        if (TextUtils.equals(label, c.getText(R.string.rename_section))) return R.drawable.hybrid_rename;
         return R.drawable.hybrid_more;
     }
 }
