@@ -62,7 +62,7 @@ public class BrowseSectionFragmentFactory extends BrowseSupportFragment.Fragment
 
         switch (mFragmentType) {
             case BrowseSection.TYPE_ROW:
-                fragment = new VideoRowsFragment();
+                fragment = VideoRowsFragment.forSection(header.getId());
                 break;
             case BrowseSection.TYPE_GRID:
                 fragment = new VideoGridFragment();

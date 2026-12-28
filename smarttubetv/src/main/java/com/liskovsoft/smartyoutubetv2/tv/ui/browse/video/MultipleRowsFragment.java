@@ -58,7 +58,7 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
         super.onCreate(savedInstanceState);
         
         mMainPresenter = getMainPresenter();
-        mCardPresenter = new VideoCardPresenter();
+        mCardPresenter = createCardPresenter();
         mShortsPresenter = new ShortsCardPresenter();
         mBackgroundManager = ((LeanbackActivity) getActivity()).getBackgroundManager();
 
@@ -84,14 +84,27 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
         }
     }
 
+    protected VideoCardPresenter createCardPresenter() {
+        return new VideoCardPresenter();
+    }
+
+    protected ListRowPresenter createRowPresenter() {
+        ListRowPresenter presenter = new CustomListRowPresenter();
+        presenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+        return presenter;
+    }
+
+    protected void updateBackground(Video video) {
+        mBackgroundManager.setBackgroundFrom(video);
+    }
+
     private void setupAdapter() {
         if (mVideoGroupAdapters == null) {
             mVideoGroupAdapters = new HashMap<>();
         }
 
         if (mRowsAdapter == null) {
-            mRowPresenter = new CustomListRowPresenter();
-            mRowPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+            mRowPresenter = createRowPresenter();
 
             ClassPresenterSelector presenterSelector = new ClassPresenterSelector();
             presenterSelector.addClassPresenter(ListRow.class, mRowPresenter);
@@ -354,7 +367,7 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
         public void onItemSelected(Presenter.ViewHolder itemViewHolder, Object item,
                                    RowPresenter.ViewHolder rowViewHolder, Row row) {
             if (item instanceof Video) {
-                mBackgroundManager.setBackgroundFrom((Video) item);
+                updateBackground((Video) item);
 
                 mMainPresenter.onVideoItemSelected((Video) item);
 
