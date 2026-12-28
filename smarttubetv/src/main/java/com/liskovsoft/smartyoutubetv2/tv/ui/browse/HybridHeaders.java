@@ -66,6 +66,9 @@ public final class HybridHeaders extends ExtendedHeadersSupportFragment {
         grid.getLayoutParams().width = ViewGroup.LayoutParams.MATCH_PARENT;
         grid.setColumnWidth(0);
         grid.setVerticalSpacing(dp(c, 2));
+        // Item move animations reset translationY when an update row is inserted.
+        // The drawer retains its own width and scrim transitions.
+        grid.setAnimateChildLayout(false);
         grid.setClipChildren(true);
         // Keep Settings in the same adapter and D-pad order. Only use spare
         // space when it is the final item and the whole list fits.
@@ -162,19 +165,26 @@ public final class HybridHeaders extends ExtendedHeadersSupportFragment {
             }
             glyph.setDuplicateParentStateEnabled(true);
             if (!photo && android.os.Build.VERSION.SDK_INT >= 21) glyph.setImageTintList(colors);
-            TextView label = row.findViewById(R.id.header_label);
-            label.setDuplicateParentStateEnabled(true);
+            // Use one native marquee for the drawer. The custom header paints a
+            // separate, differently measured TextView when scrolling long titles.
+            row.removeView(row.findViewById(R.id.header_label));
+            TextView label = new TextView(c);
+            label.setId(R.id.header_label);
+            label.setSingleLine();
+            label.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE);
+            label.setMarqueeRepeatLimit(-1);
+            row.addView(label, new LinearLayout.LayoutParams(0, dp(c, 34), 1));
             label.setTextColor(Color.WHITE);
             label.setPaddingRelative(dp(c, 8), 0, dp(c, 3), 0);
             label.setTextSize(15);
             HybridType.apply(label, 500);
             row.setOnFocusChangeListener((v, focused) -> styleLabel(label, focused));
-            label.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             return holder;
         }
 
         private static void styleLabel(TextView label, boolean focused) {
-            // The marquee paints a second TextView. Its int setter updates both layers.
+            label.setSelected(focused);
             label.setTextColor(focused ? 0xff101318 : Color.WHITE);
             HybridType.apply(label, focused ? 700 : 500);
         }
