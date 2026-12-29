@@ -46,6 +46,7 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
     private static final String TAG = SearchTagsFragmentBase.class.getSimpleName();
     private static final int REQUEST_SPEECH = 0x00000010;
 
+    protected boolean hybridSearch;
     private TagAdapter mSearchTagsAdapter;
     //private ObjectAdapter mItemResultsAdapter;
     private ArrayObjectAdapter mResultsAdapter; // contains tags adapter and results adapter (see attachAdapter method)
@@ -61,10 +62,16 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         super.onCreate(savedInstanceState);
 
         mProgressBarManager = new ProgressBarManager();
-        mResultsPresenter = new CustomListRowPresenter();
-        mResultsPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+        hybridSearch = android.os.Build.VERSION.SDK_INT >= 21 && getMainUIData().getColorScheme().browseThemeResId
+                == R.style.App_Theme_AppleTv_Browse;
+        if (hybridSearch) {
+            mResultsPresenter = new com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.HybridCards.Rows();
+        } else {
+            mResultsPresenter = new CustomListRowPresenter();
+            mResultsPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+        }
         mResultsAdapter = new ArrayObjectAdapter(mResultsPresenter);
-        mTagsPresenter = new TagPresenter();
+        mTagsPresenter = new TagPresenter(hybridSearch);
         mSearchTagsAdapter = new TagAdapter(getContext(), mTagsPresenter, "");
         setSearchResultProvider(this);
         setupListenersAndPermissions();

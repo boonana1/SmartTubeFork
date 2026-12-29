@@ -97,6 +97,14 @@ public final class HybridHome extends FrameLayout {
         });
     }
 
+    /** Standalone search has no rail. Match the native row inset and keep the search controls fixed. */
+    public void configureSearch() {
+        ((LayoutParams) heading.getLayoutParams()).setMarginStart(dp(56));
+        ((LayoutParams) caption.getLayoutParams()).setMarginStart(dp(56));
+        ((LayoutParams) rows.getLayoutParams()).setMarginStart(0);
+        showChannel(getResources().getString(R.string.title_search), true, true);
+    }
+
     public void showChannel(String name, boolean collapse, boolean searchEnabled) {
         hasSearch = searchEnabled;
         ((LayoutParams) caption.getLayoutParams()).topMargin = dp(hasSearch ? 103 : 58);

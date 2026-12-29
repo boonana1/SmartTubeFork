@@ -34,6 +34,7 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview.ComplexImage
 public final class HybridCards extends VideoCardPresenter {
     private final int gridWidth;
     private final boolean shorts;
+    private final boolean search;
 
     public static HybridCards forShorts(androidx.fragment.app.Fragment parent) {
         return new HybridCards(parent, 0, true);
@@ -47,6 +48,7 @@ public final class HybridCards extends VideoCardPresenter {
 
     private HybridCards(androidx.fragment.app.Fragment parent, int gridWidth, boolean shorts) {
         this.shorts = shorts;
+        search = parent instanceof com.liskovsoft.smartyoutubetv2.common.app.views.SearchView;
         owner = parent instanceof BrowseFragment ? (BrowseFragment) parent : null;
         this.gridWidth = gridWidth;
     }
@@ -143,6 +145,8 @@ public final class HybridCards extends VideoCardPresenter {
 
     @Override
     protected Pair<Integer, Integer> getCardDimensPx(Context context) {
+        // Preserve the original search grid dimensions and the user's card scale.
+        if (search && !shorts) return super.getCardDimensPx(context);
         float scale = MainUIData.instance(context).getVideoGridScale();
         if (shorts) return GridFragmentHelper.getCardDimensPx(context,
                 R.dimen.shorts_card_width, R.dimen.shorts_card_height, scale);

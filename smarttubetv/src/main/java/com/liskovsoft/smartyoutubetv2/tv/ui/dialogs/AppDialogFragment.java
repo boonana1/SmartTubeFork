@@ -130,6 +130,9 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
         AppPreferenceFragment fragment = new AppPreferenceFragment();
         fragment.hybridActions = hybridMenu;
         fragment.settingsPane = hybridMenu && mPresenter.isFromSettings() && mId != BaseMenuPresenter.CONTEXT_MENU_ID;
+        // Search filters use value rows in a floating sheet, not the two-column settings dock.
+        fragment.searchFilters = hybridMenu && mPresenter.isFromSearch() && categories != null
+                && !categories.isEmpty() && categories.get(0).type == OptionCategory.TYPE_RADIO_LIST;
         fragment.videoDetails = mId == VideoMenuPresenter.VIDEO_MENU_ID;
         fragment.setCategories(categories);
         fragment.setTitle(title);
@@ -151,7 +154,7 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
         boolean contextMenu = id == VideoMenuPresenter.VIDEO_MENU_ID || id == BaseMenuPresenter.CONTEXT_MENU_ID;
         boolean nested = hybridMenu && getChildFragmentManager().findFragmentByTag(PREFERENCE_FRAGMENT_TAG) != null;
         hybridMenu = android.os.Build.VERSION.SDK_INT >= 21 && (contextMenu || nested || mPresenter.isFromPlayback()
-                || mPresenter.isFromSettings() || mPresenter.isFromChannel())
+                || mPresenter.isFromSettings() || mPresenter.isFromChannel() || mPresenter.isFromSearch())
                 && !mIsTransparent && !mIsOverlay && MainUIData.instance(getActivity())
                 .getColorScheme().browseThemeResId == R.style.App_Theme_AppleTv_Browse;
 
@@ -319,6 +322,7 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
         private static final String TAG = AppPreferenceFragment.class.getSimpleName();
         private boolean hybridActions;
         private boolean settingsPane;
+        private boolean searchFilters;
         private boolean videoDetails;
         private HybridVideoMenu sheet;
         private List<OptionCategory> mCategories;
@@ -334,7 +338,7 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
             // Note, don't use external manager (probable focus lost and visual bugs)
             mManager = new AppPreferenceManager(mExtractedContext);
             mManager.hybridActions = hybridActions && !settingsPane;
-            mManager.settingsPane = settingsPane;
+            mManager.settingsPane = settingsPane || searchFilters;
 
             initPrefs();
 
@@ -362,6 +366,7 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
                 View parent = getParentFragment().getView();
                 if (parent != null && parent.findViewById(R.id.settings_preference_fragment_container) != null) {
                     sheet = new HybridVideoMenu(parent, view, videoDetails, settingsPane);
+                    if (searchFilters) sheet.styleChoices(view);
                 }
             }
         }

@@ -1,6 +1,9 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.search.tags;
 
 import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
 import android.speech.SpeechRecognizer;
 import android.text.TextUtils;
 
@@ -21,7 +24,9 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.search.vineyard.Tag;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
 import com.liskovsoft.smartyoutubetv2.common.misc.CrashRestorer;
 import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData;
+import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.HybridCards;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.ShortsCardPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.VideoCardPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.base.OnItemLongPressedListener;
@@ -40,7 +45,8 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
     private String mSearchQuery;
     private String mNewQuery;
     private VideoCardPresenter mCardPresenter;
-    private ShortsCardPresenter mShortsPresenter;
+    private VideoCardPresenter mShortsPresenter;
+    private HybridSearch searchSkin;
     private SearchData mSearchData;
     private boolean mIsFragmentCreated;
     private CrashRestorer mCrashRestorer;
@@ -57,8 +63,8 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
         mIsFragmentCreated = true;
         mSearchPresenter = SearchPresenter.instance(getContext());
         mSearchPresenter.setView(this);
-        mCardPresenter = new VideoCardPresenter();
-        mShortsPresenter = new ShortsCardPresenter();
+        mCardPresenter = hybridSearch ? new HybridCards(this, 0) : new VideoCardPresenter();
+        mShortsPresenter = hybridSearch ? HybridCards.forShorts(this) : new ShortsCardPresenter();
         mSearchGroupAdapters = new HashMap<>();
         mSearchData = SearchData.instance(getContext());
 
@@ -66,6 +72,27 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
         setKeyboardAutoShowEnabled(mSearchData.isKeyboardAutoShowEnabled());
         setKeyboardFixEnabled(mSearchData.isKeyboardFixEnabled());
         setTypingCorrectionDisabled(mSearchData.isTypingCorrectionDisabled());
+    }
+
+    @Override protected boolean keepSearchBarVisible() {
+        return hybridSearch;
+    }
+
+    @Override public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle state) {
+        View root = super.onCreateView(inflater, container, state);
+        if (hybridSearch) searchSkin = new HybridSearch(this, root.findViewById(R.id.lb_search_frame));
+        return root;
+    }
+
+    @Override public void onStart() {
+        super.onStart();
+        if (searchSkin != null) searchSkin.align(getRowsSupportFragment().getVerticalGridView());
+    }
+
+    @Override public void onDestroyView() {
+        if (searchSkin != null) searchSkin.release();
+        searchSkin = null;
+        super.onDestroyView();
     }
 
     private void setupEventListeners() {
@@ -125,6 +152,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
 
     @Override
     public void clearSearch() {
+        if (searchSkin != null) searchSkin.select(null);
         mSearchQuery = null;
 
         for (VideoGroupObjectAdapter adapter : mSearchGroupAdapters.values()) {
@@ -186,6 +214,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
 
     @Override
     public boolean onQueryTextChange(String newQuery) {
+        if (searchSkin != null) searchSkin.select(null);
         loadSearchTags(newQuery);
 
         // Commit on voice input.
@@ -245,6 +274,10 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
 
     @Override
     protected void onItemViewSelected(Object item) {
+        if (searchSkin != null) {
+            int position = getRowsSupportFragment().getSelectedPosition();
+            searchSkin.select(item instanceof Video && position >= 0 && position == findResultsIndex() ? (Video) item : null);
+        }
         if (item instanceof Video) {
             mSearchPresenter.onVideoItemSelected((Video) item);
             checkScrollEnd((Video) item);

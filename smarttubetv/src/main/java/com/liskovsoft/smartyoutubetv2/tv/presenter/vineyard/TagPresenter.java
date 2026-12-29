@@ -13,6 +13,16 @@ import com.liskovsoft.smartyoutubetv2.tv.presenter.base.LongClickPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.vineyard.TagCardView;
 
 public class TagPresenter extends LongClickPresenter {
+    private final boolean hybrid;
+
+    public TagPresenter() {
+        this(false);
+    }
+
+    public TagPresenter(boolean hybrid) {
+        this.hybrid = hybrid;
+    }
+
     private static int sDefaultBackgroundColor;
     private static int sDefaultTextColor;
     private static int sSelectedBackgroundColor;
@@ -40,6 +50,15 @@ public class TagPresenter extends LongClickPresenter {
 
         cardView.setFocusable(true);
         cardView.setFocusableInTouchMode(true);
+        if (hybrid) {
+            float density = parent.getResources().getDisplayMetrics().density;
+            android.widget.TextView label = cardView.findViewById(R.id.text_tag_name);
+            label.setPadding(Math.round(12 * density), Math.round(6 * density),
+                    Math.round(12 * density), Math.round(6 * density));
+            label.setTextSize(14);
+            com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridType.apply(label, 500);
+            cardView.setClipToOutline(true);
+        }
         updateCardBackgroundColor(cardView, false);
         updateCardTextColor(cardView, false);
         //if (VERSION.SDK_INT >= 23 && MainUIData.instance(parent.getContext()).isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS)) {
@@ -48,11 +67,22 @@ public class TagPresenter extends LongClickPresenter {
         return new ViewHolder(cardView);
     }
 
-    private static void updateCardBackgroundColor(TagCardView view, boolean selected) {
+    private void updateCardBackgroundColor(TagCardView view, boolean selected) {
+        if (hybrid) {
+            android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+            pill.setCornerRadius(20 * view.getResources().getDisplayMetrics().density);
+            pill.setColor(selected ? 0xfffafafa : 0xff243448);
+            view.setBackground(pill);
+            return;
+        }
         view.setBackgroundColor(selected ? sSelectedBackgroundColor : sDefaultBackgroundColor);
     }
 
-    private static void updateCardTextColor(TagCardView view, boolean selected) {
+    private void updateCardTextColor(TagCardView view, boolean selected) {
+        if (hybrid) {
+            view.setTextColor(selected ? 0xff101724 : 0xffffffff);
+            return;
+        }
         view.setTextColor(selected ? sSelectedTextColor : sDefaultTextColor);
     }
 

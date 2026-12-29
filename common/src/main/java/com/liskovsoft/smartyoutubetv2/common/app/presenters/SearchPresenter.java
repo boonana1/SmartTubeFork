@@ -50,6 +50,11 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         mBrowseProcessor = new BrowseProcessorManager(getContext(), this::syncItem);
     }
 
+    /** Read the existing view without replacing the search activity context with a dialog. */
+    public static SearchView currentView() {
+        return sInstance != null ? sInstance.getView() : null;
+    }
+
     public static SearchPresenter instance(Context context) {
         if (sInstance == null) {
             sInstance = new SearchPresenter(context);

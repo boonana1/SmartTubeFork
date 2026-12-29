@@ -868,10 +868,14 @@ public class SearchSupportFragment extends Fragment {
         focusOnResults();
     }
 
+    protected boolean keepSearchBarVisible() {
+        return false;
+    }
+
     void updateSearchBarVisibility() {
         int position = mRowsSupportFragment != null ? mRowsSupportFragment.getSelectedPosition() : -1;
         try {
-            mSearchBar.setVisibility(position <=0 || mResultAdapter == null
+            mSearchBar.setVisibility(keepSearchBarVisible() || position <= 0 || mResultAdapter == null
                     || mResultAdapter.size() == 0 ? View.VISIBLE : View.GONE);
         } catch (NullPointerException e) {
             // Fatal Exception: java.lang.NullPointerException

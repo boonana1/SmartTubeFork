@@ -17,6 +17,8 @@ import android.widget.TextView;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
+import com.liskovsoft.smartyoutubetv2.tv.ui.search.tags.SearchTagsFragment;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment;
@@ -67,9 +69,7 @@ final class HybridVideoMenu {
         // Leanback delegates to its own outline provider whenever this dock has children.
         dock.setElevation(0f);
         dock.setBackground(null);
-        Object browse = BrowsePresenter.instance(root.getContext()).getView();
-        View page = browse instanceof BrowseFragment ? ((BrowseFragment) browse).getView() : null;
-        View source = page != null && page.isShown() ? page.findViewById(R.id.browse_container_dock) : null;
+        View source = backdropSource(root);
         // The native dock already occupies 360dp on a 960dp-wide TV.
         ViewGroup.MarginLayoutParams lp = root.getLayoutParams() instanceof ViewGroup.MarginLayoutParams
                 ? (ViewGroup.MarginLayoutParams) root.getLayoutParams()
@@ -175,8 +175,21 @@ final class HybridVideoMenu {
         dock.requestLayout();
     }
 
+    private static View backdropSource(View root) {
+        Object search = SearchPresenter.currentView();
+        if (search instanceof SearchTagsFragment) {
+            SearchTagsFragment fragment = (SearchTagsFragment) search;
+            View page = fragment.getView();
+            if (page != null && page.isShown() && page.getWindowVisibility() == View.VISIBLE) return page;
+        }
+        Object browse = BrowsePresenter.instance(root.getContext()).getView();
+        View page = browse instanceof BrowseFragment ? ((BrowseFragment) browse).getView() : null;
+        return page != null && page.isShown() ? page.findViewById(R.id.browse_container_dock) : null;
+    }
+
     void styleChoices(View root) {
         View list = root.findViewById(android.R.id.list);
+        if (list == null) list = root.findViewById(R.id.list);
         if (!(list instanceof RecyclerView)) return;
         RecyclerView choices = (RecyclerView) list;
         choices.setBackground(null);

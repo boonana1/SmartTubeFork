@@ -14,13 +14,13 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridType;
 
 /** Keep SearchBar's voice, keyboard and query handlers, including the listening indicator. */
 @TargetApi(21)
-final class HybridChannelSearch {
+public final class HybridChannelSearch {
     private static final SearchOrbView.Colors IDLE =
             new SearchOrbView.Colors(0xff243448, 0xff34465d, Color.WHITE);
     private static final SearchOrbView.Colors ACTIVE =
             new SearchOrbView.Colors(Color.WHITE, 0xffedf4ff, 0xff101724);
 
-    static void style(View bar) {
+    public static void style(View bar) {
         TextView editor = bar.findViewById(R.id.lb_search_text_editor);
         editor.setTextSize(15);
         HybridType.apply(editor, 500);
