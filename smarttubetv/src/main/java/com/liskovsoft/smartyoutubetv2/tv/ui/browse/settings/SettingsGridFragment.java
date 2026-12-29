@@ -31,6 +31,25 @@ import java.util.List;
 public class SettingsGridFragment extends GridFragment implements SettingsSection {
     private static final String TAG = SettingsGridFragment.class.getSimpleName();
     private ArrayObjectAdapter mSettingsAdapter;
+    private HybridSettings hybrid;
+
+    @Override public void onViewCreated(android.view.View view, Bundle state) {
+        super.onViewCreated(view, state);
+        if (hybrid != null) hybrid.attach(view, getBrowseGrid());
+    }
+
+    @Override public void onResume() {
+        super.onResume();
+        if (hybrid != null && getBrowseGrid() != null) {
+            int index = getBrowseGrid().getSelectedPosition();
+            if (index >= 0 && index < mSettingsAdapter.size()) hybrid.preview((SettingsItem) mSettingsAdapter.get(index));
+        }
+    }
+
+    @Override public void onDestroyView() {
+        if (hybrid != null) hybrid.detach();
+        super.onDestroyView();
+    }
     private BrowsePresenter mMainPresenter;
     private UriBackgroundManager mBackgroundManager;
     private final List<SettingsGroup> mPendingUpdates = new ArrayList<>();
@@ -69,6 +88,21 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
     }
 
     private void setupAdapter() {
+        if (android.os.Build.VERSION.SDK_INT >= 21 &&
+                getMainUIData().getColorScheme().browseThemeResId == R.style.App_Theme_AppleTv_Browse) {
+            VerticalGridPresenter column = new VerticalGridPresenter(androidx.leanback.widget.FocusHighlight.ZOOM_FACTOR_NONE, false);
+            column.setNumberOfColumns(1);
+            column.setShadowEnabled(false);
+            column.enableChildRoundedCorners(false);
+            setGridPresenter(column);
+            hybrid = new HybridSettings();
+            mSettingsAdapter = new ArrayObjectAdapter(hybrid);
+            setAdapter(mSettingsAdapter);
+            setOnItemViewSelectedListener((holder, item, rowHolder, row) -> {
+                if (item instanceof SettingsItem) hybrid.preview((SettingsItem) item);
+            });
+            return;
+        }
         VerticalGridPresenter presenter = new VerticalGridPresenter(ViewUtil.FOCUS_ZOOM_FACTOR, ViewUtil.FOCUS_DIMMER_ENABLED);
         presenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
         presenter.setNumberOfColumns(GridFragmentHelper.getMaxColsNum(getContext(), R.dimen.settings_card_width));

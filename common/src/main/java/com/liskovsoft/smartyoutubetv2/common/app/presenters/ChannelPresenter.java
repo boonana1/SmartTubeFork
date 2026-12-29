@@ -411,7 +411,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
                     update.setPosition(0);
                     update.setAction(VideoGroup.ACTION_REPLACE);
                     getView().update(update);
-                    getView().setPosition(1);
+                    getView().focusSearchResults();
                 },
                 error -> Log.e(TAG, "onSearchSubmit error: %s", error.getMessage())
         );

@@ -92,7 +92,11 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         grid.setHorizontalSpacing(dp(GAP_DP));
         FrameLayout dock = view.findViewById(R.id.browse_grid_dock);
         if (hasPlaylistLayout()) {
-            int start = getParentFragment() == null ? END_DP : START_DP;
+            int start = START_DP;
+            if (getParentFragment() == null) {
+                com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridDetailRail.attach(
+                        (FrameLayout) view, view.findViewById(R.id.grid_frame));
+            }
             int width = getResources().getDisplayMetrics().widthPixels - dp(start + END_DP + 18);
             boolean library = mode == LIBRARY;
             int left = Math.round(width * (library ? .37f : .41f));
@@ -122,7 +126,7 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         HybridType.apply(heading, 700);
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.TOP);
-        params.setMarginStart(dp(getParentFragment() == null ? END_DP : START_DP));
+        params.setMarginStart(dp(START_DP));
         params.setMarginEnd(dp(220));
         params.topMargin = dp(14);
         dock.addView(heading, params);

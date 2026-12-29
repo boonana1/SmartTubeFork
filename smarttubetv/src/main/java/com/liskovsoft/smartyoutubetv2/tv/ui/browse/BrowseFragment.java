@@ -239,6 +239,17 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         getMainFragmentRegistry().registerFragment(PageRow.class, mSectionFragmentFactory);
     }
 
+    java.util.List<SectionHeaderItem> visibleHeaders() {
+        java.util.List<SectionHeaderItem> result = new java.util.ArrayList<>();
+        if (mSectionRowAdapter != null) {
+            for (Object item : mSectionRowAdapter.unmodifiableList()) {
+                HeaderItem header = ((PageRow) item).getHeaderItem();
+                if (header instanceof SectionHeaderItem) result.add((SectionHeaderItem) header);
+            }
+        }
+        return result;
+    }
+
     private int indexOf(long headerId) {
         for (int i = 0; i < mSectionRowAdapter.size(); i++) {
             PageRow row = (PageRow) mSectionRowAdapter.get(i);

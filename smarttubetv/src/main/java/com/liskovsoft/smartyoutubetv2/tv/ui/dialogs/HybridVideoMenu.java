@@ -34,27 +34,35 @@ final class HybridVideoMenu {
         final Drawable background;
         final Drawable dockBackground;
         final float elevation;
-        int users;
+        final int width;
+        final java.util.List<HybridVideoMenu> sheets = new java.util.ArrayList<>();
 
         Backdrop(View host, View dock) {
             background = host.getBackground();
             dockBackground = dock.getBackground();
             elevation = dock.getElevation();
+            width = dock.getLayoutParams().width;
         }
     }
 
     private final Backdrop backdrop;
     private final float density;
+    private final boolean settingsPane;
 
     HybridVideoMenu(View parent, View root, boolean videoDetails) {
+        this(parent, root, videoDetails, false);
+    }
+
+    HybridVideoMenu(View parent, View root, boolean videoDetails, boolean settingsPane) {
         host = parent;
         dock = parent.findViewById(R.id.settings_preference_fragment_container);
         Object active = host.getTag(R.id.settings_preference_fragment_container);
         backdrop = active instanceof Backdrop ? (Backdrop) active : new Backdrop(host, dock);
         host.setTag(R.id.settings_preference_fragment_container, backdrop);
-        backdrop.users++;
+        this.settingsPane = settingsPane;
+        backdrop.sheets.add(this);
         density = root.getResources().getDisplayMetrics().density;
-        host.setBackgroundColor(0x79000000);
+        applyDock();
         // Leanback delegates to its own outline provider whenever this dock has children.
         dock.setElevation(0f);
         dock.setBackground(null);
@@ -65,9 +73,9 @@ final class HybridVideoMenu {
         ViewGroup.MarginLayoutParams lp = root.getLayoutParams() instanceof ViewGroup.MarginLayoutParams
                 ? (ViewGroup.MarginLayoutParams) root.getLayoutParams()
                 : new android.widget.FrameLayout.LayoutParams(-1, -1);
-        lp.setMargins(0, dp(14), dp(14), dp(14));
+        lp.setMargins(0, dp(settingsPane ? 60 : 14), dp(14), dp(14));
         root.setLayoutParams(lp);
-        root.setBackground(HybridGlass.panel(source, true, 0.375f, density));
+        root.setBackground(HybridGlass.panel(settingsPane ? null : source, true, 0.375f, density));
         root.setPadding(dp(10), dp(12), dp(10), dp(12));
         View list = root.findViewById(R.id.list);
         if (list != null) {
@@ -129,12 +137,25 @@ final class HybridVideoMenu {
         return Math.round(density * value);
     }
 
+    private void applyDock() {
+        host.setBackgroundColor(settingsPane ? 0x30000000 : 0x79000000);
+        int screen = host.getResources().getDisplayMetrics().widthPixels;
+        dock.getLayoutParams().width = settingsPane ? screen - Math.round(screen * .32f) - dp(100) : backdrop.width;
+        dock.requestLayout();
+    }
+
     void restore() {
-        if (--backdrop.users != 0) return;
+        if (!backdrop.sheets.remove(this)) return;
+        if (!backdrop.sheets.isEmpty()) {
+            backdrop.sheets.get(backdrop.sheets.size() - 1).applyDock();
+            return;
+        }
         host.setTag(R.id.settings_preference_fragment_container, null);
         host.setBackground(backdrop.background);
         dock.setBackground(backdrop.dockBackground);
         dock.setElevation(backdrop.elevation);
+        dock.getLayoutParams().width = backdrop.width;
+        dock.requestLayout();
     }
 
     void styleChoices(View root) {

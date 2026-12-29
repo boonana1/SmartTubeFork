@@ -35,6 +35,16 @@ public class AppDialogPresenter extends BasePresenter<AppDialogView> {
     private List<OptionCategory> mBackupCategories;
     private int mBackupId;
     private boolean mFromPlayback;
+    private boolean mFromSettings;
+    private boolean mFromChannel;
+
+    public boolean isFromSettings() {
+        return mFromSettings;
+    }
+
+    public boolean isFromChannel() {
+        return mFromChannel;
+    }
 
     public boolean isFromPlayback() {
         return mFromPlayback;
@@ -131,6 +141,10 @@ public class AppDialogPresenter extends BasePresenter<AppDialogView> {
         mOnFinish.add(onFinish);
         
         mFromPlayback = getViewManager().isPlayerInForeground();
+        Class<?> source = getViewManager().getTopView();
+        mFromSettings = source == com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView.class
+                && BrowsePresenter.instance(getContext()).isSettingsSection();
+        mFromChannel = source == com.liskovsoft.smartyoutubetv2.common.app.views.ChannelView.class;
         backupData(); // overlapped dialog fix
         resetData(); // prepare to new call
 

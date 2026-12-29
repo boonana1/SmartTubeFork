@@ -76,8 +76,8 @@ public final class HybridCards extends VideoCardPresenter {
         }
     }
 
-    static final class Rows extends ListRowPresenter {
-        Rows() {
+    public static final class Rows extends ListRowPresenter {
+        public Rows() {
             super(FocusHighlight.ZOOM_FACTOR_XSMALL, false);
             setHeaderPresenter(new RowHeaderPresenter() {
                 @Override
@@ -170,7 +170,9 @@ public final class HybridCards extends VideoCardPresenter {
 
         View image = card.findViewById(R.id.main_image_wrapper);
         float density = card.getResources().getDisplayMetrics().density;
-        float radius = 10 * density;
+        boolean round = owner != null || gridWidth > 0 || MainUIData.instance(card.getContext())
+                .isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS);
+        float radius = round ? 10 * density : 0;
         image.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {

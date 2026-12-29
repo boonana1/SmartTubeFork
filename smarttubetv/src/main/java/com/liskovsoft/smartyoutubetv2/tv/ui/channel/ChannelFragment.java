@@ -1,6 +1,18 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.channel;
 
 import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.FrameLayout;
+import androidx.leanback.widget.ListRowPresenter;
+import androidx.leanback.widget.Presenter;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.presenter.ChannelHeaderPresenter;
+import com.liskovsoft.smartyoutubetv2.tv.presenter.VideoCardPresenter;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridDetailRail;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.HybridCards;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.HybridHome;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -22,9 +34,91 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
     private ProgressBarManager mProgressBarManager;
     private boolean mIsFragmentCreated;
     private CrashRestorer mCrashRestorer;
+    private boolean hybrid;
+    private HybridHome panorama;
+    private ChannelHeaderCallback channelHeader;
+    private ChannelHeaderPresenter search;
+    private Presenter.ViewHolder searchHolder;
+
+    @Override protected VideoCardPresenter createCardPresenter() {
+        return hybrid ? new HybridCards(this, 0) : super.createCardPresenter();
+    }
+
+    @Override protected ListRowPresenter createRowPresenter() {
+        return hybrid ? new HybridCards.Rows() : super.createRowPresenter();
+    }
+
+    @Override public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle state) {
+        View rows = super.onCreateView(inflater, container, state);
+        if (!hybrid) return rows;
+        FrameLayout root = new FrameLayout(requireContext());
+        panorama = new HybridHome(this, rows);
+        root.addView(panorama);
+        if (MainUIData.instance(requireContext()).isChannelSearchBarEnabled()) {
+            // Keep the native keyboard, voice provider and sort callbacks outside the scrolling rows.
+            search = new ChannelHeaderPresenter();
+            search.setHeaderPresenter(null);
+            searchHolder = search.onCreateViewHolder(panorama);
+            View bar = searchHolder.view.findViewById(R.id.lb_search_bar);
+            // The original row reserves 27dp above AND below a 60dp search bar.
+            bar.setLayoutParams(new FrameLayout.LayoutParams(-1, panorama.dp(60)));
+            View mic = bar.findViewById(R.id.lb_search_bar_speech_orb);
+            ((ViewGroup.MarginLayoutParams) mic.getLayoutParams()).setMarginStart(0);
+            View field = bar.findViewById(R.id.lb_search_bar_items);
+            android.widget.RelativeLayout.LayoutParams fieldParams =
+                    (android.widget.RelativeLayout.LayoutParams) field.getLayoutParams();
+            fieldParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            fieldParams.addRule(android.widget.RelativeLayout.START_OF, R.id.search_settings_orb);
+            fieldParams.setMarginEnd(panorama.dp(8));
+            search.onBindViewHolder(searchHolder, channelHeader);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, panorama.dp(62));
+            lp.topMargin = panorama.dp(39);
+            lp.setMarginStart(panorama.dp(84));
+            lp.width = Math.min(getResources().getDisplayMetrics().widthPixels - panorama.dp(100), panorama.dp(600));
+            panorama.addView(searchHolder.view, lp);
+        }
+        panorama.showChannel(channelHeader.getChannelTitle(), false, search != null);
+        HybridDetailRail.attach(root, panorama);
+        return root;
+    }
+
+    @Override public void onViewCreated(View view, Bundle state) {
+        super.onViewCreated(view, state);
+        if (panorama != null) setAlignment(panorama.dp(40));
+    }
+
+    @Override protected void updateBackground(Video video) {
+        if (panorama == null) {
+            super.updateBackground(video);
+            return;
+        }
+        panorama.showChannel(channelHeader.getChannelTitle(), getPosition() > 0, search != null);
+        panorama.select(video);
+    }
+
+    @Override public void focusSearchResults() {
+        setPosition(hybrid ? 0 : 1);
+        if (panorama != null && getVerticalGridView() != null) getVerticalGridView().requestFocus();
+    }
+
+    @Override public void clear() {
+        if (panorama != null) panorama.clearPreview();
+        super.clear();
+    }
+
+    @Override public void onDestroyView() {
+        if (search != null) search.onUnbindViewHolder(searchHolder);
+        search = null;
+        searchHolder = null;
+        if (panorama != null) panorama.clearPreview();
+        panorama = null;
+        super.onDestroyView();
+    }
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
+        hybrid = android.os.Build.VERSION.SDK_INT >= 21 && MainUIData.instance(requireContext())
+                .getColorScheme().browseThemeResId == R.style.App_Theme_AppleTv_Browse;
         super.onCreate(null); // Real restore takes place in the presenter
 
         if (getContext() == null) {
@@ -37,8 +131,8 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
         mChannelPresenter.setView(this);
 
         mProgressBarManager = new ProgressBarManager();
-        if (MainUIData.instance(getContext()).isChannelSearchBarEnabled()) {
-            addHeader(new ChannelHeaderCallback() {
+        if (hybrid || MainUIData.instance(getContext()).isChannelSearchBarEnabled()) {
+            channelHeader = new ChannelHeaderCallback() {
                 @Override
                 public void onSearchSettingsClicked() {
                     mChannelPresenter.onSearchSettingsClicked();
@@ -61,7 +155,8 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
 
                     return Helpers.toString(YouTubeHelper.createInfo(Helpers.firstNonNull(author, title), subs));
                 }
-            });
+            };
+            if (!hybrid) addHeader(channelHeader);
         }
     }
 

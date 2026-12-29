@@ -212,7 +212,7 @@ public final class HybridHeaders extends ExtendedHeadersSupportFragment {
             }
         }
 
-        private static int iconFor(long id) {
+        static int iconFor(long id) {
             if (id == MediaGroup.TYPE_HOME) return R.drawable.hybrid_home;
             if (id == MediaGroup.TYPE_SHORTS) return R.drawable.hybrid_shorts;
             if (id == MediaGroup.TYPE_SPORTS) return R.drawable.hybrid_sports;

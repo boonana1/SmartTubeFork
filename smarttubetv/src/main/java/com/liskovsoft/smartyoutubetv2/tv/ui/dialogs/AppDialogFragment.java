@@ -129,6 +129,7 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
     private AppPreferenceFragment buildPreferenceFragment(List<OptionCategory> categories, CharSequence title) {
         AppPreferenceFragment fragment = new AppPreferenceFragment();
         fragment.hybridActions = hybridMenu;
+        fragment.settingsPane = hybridMenu && mPresenter.isFromSettings() && mId != BaseMenuPresenter.CONTEXT_MENU_ID;
         fragment.videoDetails = mId == VideoMenuPresenter.VIDEO_MENU_ID;
         fragment.setCategories(categories);
         fragment.setTitle(title);
@@ -149,7 +150,8 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
         mId = id;
         boolean contextMenu = id == VideoMenuPresenter.VIDEO_MENU_ID || id == BaseMenuPresenter.CONTEXT_MENU_ID;
         boolean nested = hybridMenu && getChildFragmentManager().findFragmentByTag(PREFERENCE_FRAGMENT_TAG) != null;
-        hybridMenu = android.os.Build.VERSION.SDK_INT >= 21 && (contextMenu || nested || mPresenter.isFromPlayback())
+        hybridMenu = android.os.Build.VERSION.SDK_INT >= 21 && (contextMenu || nested || mPresenter.isFromPlayback()
+                || mPresenter.isFromSettings() || mPresenter.isFromChannel())
                 && !mIsTransparent && !mIsOverlay && MainUIData.instance(getActivity())
                 .getColorScheme().browseThemeResId == R.style.App_Theme_AppleTv_Browse;
 
@@ -316,6 +318,7 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
     public static class AppPreferenceFragment extends LeanbackPreferenceFragment {
         private static final String TAG = AppPreferenceFragment.class.getSimpleName();
         private boolean hybridActions;
+        private boolean settingsPane;
         private boolean videoDetails;
         private HybridVideoMenu sheet;
         private List<OptionCategory> mCategories;
@@ -357,7 +360,7 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
             if (hybridActions && android.os.Build.VERSION.SDK_INT >= 21 && getParentFragment() != null) {
                 View parent = getParentFragment().getView();
                 if (parent != null && parent.findViewById(R.id.settings_preference_fragment_container) != null) {
-                    sheet = new HybridVideoMenu(parent, view, videoDetails);
+                    sheet = new HybridVideoMenu(parent, view, videoDetails, settingsPane);
                 }
             }
         }
