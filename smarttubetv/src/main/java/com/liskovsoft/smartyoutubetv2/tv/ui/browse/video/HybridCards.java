@@ -194,7 +194,7 @@ public final class HybridCards extends VideoCardPresenter {
     public void onBindViewHolder(Presenter.ViewHolder holder, Object item) {
         super.onBindViewHolder(holder, item);
         CharSequence detail = ((Video) item).getSecondTitle();
-        if (detail != null) {
+        if (owner != null && detail != null) {
             int first = TextUtils.indexOf(detail, '•');
             int second = first < 0 ? -1 : TextUtils.indexOf(detail, '•', first + 1);
             if (second > 0) ((ComplexImageCardView) holder.view).setContentText(detail.subSequence(0, second));

@@ -153,7 +153,8 @@ class ControlBarPresenter extends Presenter {
             for (int i = mControlBar.getChildCount() - 1; i >= adapterSize; i--) {
                 mControlBar.removeViewAt(i);
             }
-            for (int position = 0; position < adapterSize && position < MAX_CONTROLS;
+            int limit = HybridTransport.enabled(mControlBar.getContext()) ? adapterSize : MAX_CONTROLS;
+            for (int position = 0; position < adapterSize && position < limit;
                     position++) {
                 bindControlToAction(position, adapter, presenter);
             }

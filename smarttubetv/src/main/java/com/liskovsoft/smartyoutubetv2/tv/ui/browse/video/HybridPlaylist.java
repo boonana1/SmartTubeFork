@@ -46,6 +46,7 @@ final class HybridPlaylist extends FrameLayout {
     private final LinearLayout previews;
     private final boolean library;
     private final TextView time;
+    private final android.widget.ProgressBar progress;
     private final LinearLayout actions;
     private Video current;
     private Disposable request;
@@ -105,6 +106,10 @@ final class HybridPlaylist extends FrameLayout {
         info.addView(title);
         info.addView(subtitle);
         time = label(context, 13, 600, 1);
+        progress = new android.widget.ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+        progress.setVisibility(GONE);
+        info.addView(progress, MATCH_PARENT, dp(context, 14));
         info.addView(time);
         actions = new LinearLayout(context);
         actions.setGravity(Gravity.CENTER_VERTICAL);
@@ -152,6 +157,7 @@ final class HybridPlaylist extends FrameLayout {
         title.setText(video == null ? null : video.getTitle());
         subtitle.setText(video == null ? null : video.getSecondTitle());
         time.setText(null);
+        progress.setVisibility(GONE);
         if (!library) {
             actions.setVisibility(video != null && video.videoId != null ? VISIBLE : GONE);
             if (video != null && video.videoId != null) {
@@ -159,6 +165,8 @@ final class HybridPlaylist extends FrameLayout {
                 long pos = state != null ? state.positionMs : video.getPositionMs();
                 long length = state != null ? state.durationMs : video.getDurationMs();
                 if (length > 0 && !video.isLive) {
+                    progress.setVisibility(VISIBLE);
+                    progress.setProgress(Math.round(100f * Math.max(0, pos) / length));
                     time.setText(DateUtils.formatElapsedTime(Math.max(0, pos) / 1000) + "  /  " +
                             DateUtils.formatElapsedTime(length / 1000));
                 }
@@ -172,13 +180,31 @@ final class HybridPlaylist extends FrameLayout {
         }
     }
 
+    private static com.bumptech.glide.RequestBuilder<android.graphics.drawable.Drawable> coverRequest(
+            Context context, Video video) {
+        com.bumptech.glide.RequestManager images = Glide.with(context);
+        String url = ClickbaitRemover.updateThumbnail(video, MainUIData.instance(context).getThumbQuality());
+        // Pinned items may contain stale custom thumbnails. Try the original, then the standard video cover.
+        String fallback = video.cardImageUrl;
+        if (video.videoId != null && video.videoId.matches("[a-zA-Z0-9_-]{11}")) {
+            fallback = "https://i.ytimg.com/vi/" + video.videoId + "/hqdefault.jpg";
+        }
+        com.bumptech.glide.RequestBuilder<android.graphics.drawable.Drawable> backup =
+                images.load(fallback).disallowHardwareConfig().error(R.drawable.card_placeholder);
+        if (!TextUtils.isEmpty(video.cardImageUrl) && !TextUtils.equals(url, video.cardImageUrl)) {
+            backup = images.load(video.cardImageUrl).disallowHardwareConfig().error(backup);
+        }
+        return images.load(url).disallowHardwareConfig().error(backup);
+    }
+
     private void loadSelection() {
         Video selected = current;
         if (selected == null || !isAttachedToWindow()) return;
-        String thumb = ClickbaitRemover.updateThumbnail(selected, MainUIData.instance(getContext()).getThumbQuality());
-        Glide.with(getContext()).load(TextUtils.isEmpty(selected.bgImageUrl) ? thumb : selected.bgImageUrl)
-                .error(Glide.with(getContext()).load(thumb).disallowHardwareConfig()).disallowHardwareConfig()
-                .override(960, 540).into(backdrop);
+        com.bumptech.glide.RequestBuilder<android.graphics.drawable.Drawable> cover = coverRequest(getContext(), selected);
+        if (!TextUtils.isEmpty(selected.bgImageUrl)) {
+            cover = Glide.with(getContext()).load(selected.bgImageUrl).disallowHardwareConfig().error(cover);
+        }
+        cover.override(960, 540).into(backdrop);
         if (!library || selected.mediaItem == null) return;
 
         // A separate subscription avoids cancelling the foreground presenter's pagination.
@@ -293,9 +319,13 @@ final class HybridPlaylist extends FrameLayout {
                 cover.setPreview(video);
                 cover.setMute(settings.getCardPreviewType() == MainUIData.CARD_PREVIEW_MUTED);
             }
-            Glide.with(getContext()).load(ClickbaitRemover.updateThumbnail(video, settings.getThumbQuality()))
-                    .disallowHardwareConfig().into(thumb);
+            coverRequest(getContext(), video).into(thumb);
             style();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            cover.stopPlayback(true);
+            super.onDetachedFromWindow();
         }
 
         @Override protected void onFocusChanged(boolean focused, int direction, android.graphics.Rect previous) {

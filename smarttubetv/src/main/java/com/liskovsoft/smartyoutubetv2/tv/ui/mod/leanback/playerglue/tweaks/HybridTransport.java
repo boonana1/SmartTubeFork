@@ -66,6 +66,10 @@ public final class HybridTransport {
         if (PlayerData.instance(bar.getContext()).isTooltipsEnabled()) bar.actionHint = hint;
     }
 
+    void showLabel(CharSequence text) {
+        if (PlayerData.instance(top.getContext()).isTooltipsEnabled()) hint.setText(text);
+    }
+
     private int dp(int value) {
         return Math.round(density * value);
     }
@@ -101,7 +105,12 @@ public final class HybridTransport {
         }
         // Keep the time indicators in their own row even when all actions fit above.
         bottom.setMinimumHeight(dp(compact ? 24 : 0));
-        int available = width - dp(186);
+        int available = Math.max(dp(48), width - dp(165));
+        int gap = Math.max(0, available - Math.min(available, dp(55 * (compact ? main + extra : main))) - dp(22));
+        RelativeLayout.LayoutParams hintParams = (RelativeLayout.LayoutParams) hint.getLayoutParams();
+        hintParams.removeRule(RelativeLayout.START_OF);
+        hintParams.width = gap;
+        hint.setLayoutParams(hintParams);
         fit(holder.mControlsVh.mControlBar, main, available);
         fit(holder.mSecondaryControlsVh.mControlBar, extra, available);
     }

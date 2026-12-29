@@ -1425,7 +1425,13 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             HeaderItem rowHeader = new HeaderItem(group.getTitle());
             int videoGroupId = group.getId(); // Create unique int from category.
 
-            VideoGroupObjectAdapter videoGroupAdapter = new VideoGroupObjectAdapter(group, group.isShorts() ? mShortsPresenter : mCardPresenter);
+            VideoCardPresenter cards = group.isShorts() ? mShortsPresenter : mCardPresenter;
+            if (group.isChapters() && mCardPresenter instanceof HybridCards) {
+                int width = Math.round(162 * getResources().getDisplayMetrics().density * getMainUIData().getVideoGridScale());
+                cards = new HybridCards(this, width);
+                cards.setOnItemViewLongPressedListener(new ItemViewLongPressedListener());
+            }
+            VideoGroupObjectAdapter videoGroupAdapter = new VideoGroupObjectAdapter(group, cards);
 
             mVideoGroupAdapters.put(videoGroupId, videoGroupAdapter);
 

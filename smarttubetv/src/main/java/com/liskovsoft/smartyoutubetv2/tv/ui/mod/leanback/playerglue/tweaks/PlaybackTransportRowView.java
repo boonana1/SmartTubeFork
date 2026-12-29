@@ -51,7 +51,7 @@ public class PlaybackTransportRowView extends LinearLayout {
 
     @Override public void requestChildFocus(View child, View focused) {
         super.requestChildFocus(child, focused);
-        if (actionHint != null) actionHint.setText(focused == null ? null : focused.getContentDescription());
+        if (actionHint != null && child.getId() == R.id.playback_progress) actionHint.setText(null);
     }
 
     private OnUnhandledKeyListener mOnUnhandledKeyListener;
