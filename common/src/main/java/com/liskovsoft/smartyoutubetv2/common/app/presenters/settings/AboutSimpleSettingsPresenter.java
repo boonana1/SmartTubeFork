@@ -32,14 +32,20 @@ public class AboutSimpleSettingsPresenter extends BasePresenter<Void> {
                 AppInfoHelpers.getAppVersionName(getContext()));
 
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
+        populate(settingsPresenter);
+        settingsPresenter.showDialog(mainTitle);
+    }
 
+    public static void preview(Context context, AppDialogPresenter target) {
+        new AboutSimpleSettingsPresenter(context).populate(target);
+    }
+
+    private void populate(AppDialogPresenter settingsPresenter) {
         appendAutoUpdateSwitch(settingsPresenter);
 
         appendUpdateCheckButton(settingsPresenter);
 
         appendInstallBridge(settingsPresenter);
-
-        settingsPresenter.showDialog(mainTitle);
     }
 
     private void appendAutoUpdateSwitch(AppDialogPresenter settingsPresenter) {

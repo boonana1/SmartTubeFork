@@ -20,6 +20,7 @@ final class HybridTitle extends NavigateTitleView {
     private final SearchOrbView account;
     private final SearchOrbView search;
     private final TextView brand;
+    private final View divider;
     private final TextView accountLabel;
     private final TextView searchLabel;
     private boolean expanded;
@@ -59,7 +60,7 @@ final class HybridTitle extends NavigateTitleView {
         HybridType.apply(brand, 700);
         brand.setPaddingRelative(dp(c, 7), 0, dp(c, 18), 0);
         branding.addView(brand);
-        View divider = new View(c);
+        divider = new View(c);
         divider.setBackgroundColor(0x88ffffff);
         branding.addView(divider, Math.max(1, dp(c, 1) / 2), dp(c, 16));
         clock.setPaddingRelative(dp(c, 14), 0, 0, 0);
@@ -140,6 +141,8 @@ final class HybridTitle extends NavigateTitleView {
     @Override
     public void updateComponentsVisibility(int flags) {
         super.updateComponentsVisibility(flags);
+        View clock = findViewById(R.id.global_time);
+        if (divider != null && clock != null) divider.setVisibility(clock.getVisibility());
         updateLabels();
     }
 

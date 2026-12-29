@@ -41,7 +41,15 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
                 AppInfoHelpers.getAppVersionName(getContext()));
 
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
+        populate(settingsPresenter, false);
+        settingsPresenter.showDialog(mainTitle);
+    }
 
+    public static void preview(Context context, AppDialogPresenter target) {
+        new AboutSettingsPresenter(context).populate(target, true);
+    }
+
+    private void populate(AppDialogPresenter settingsPresenter, boolean preview) {
         String country = LocaleUtility.getCurrentLocale(getContext()).getCountry();
 
         appendUpdateCheckButton(settingsPresenter);
@@ -50,7 +58,7 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
 
         appendUpdateChangelogButton(settingsPresenter);
 
-        appendUpdateSource(settingsPresenter);
+        appendUpdateSource(settingsPresenter, preview);
 
         appendInstallBridge(settingsPresenter);
 
@@ -59,8 +67,6 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
             appendFeedback(settingsPresenter);
             appendLinks(settingsPresenter);
         }
-
-        settingsPresenter.showDialog(mainTitle);
     }
 
     private void appendAutoUpdateSwitch(AppDialogPresenter settingsPresenter) {
@@ -143,7 +149,7 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
         }
     }
 
-    private void appendUpdateSource(AppDialogPresenter settingsPresenter) {
+    private void appendUpdateSource(AppDialogPresenter settingsPresenter, boolean preview) {
         List<OptionItem> options = new ArrayList<>();
 
         String[] updateUrls = getContext().getResources().getStringArray(R.array.update_urls);
@@ -152,7 +158,7 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
             return;
         }
 
-        if (mUpdateChecker.getPreferredHost() == null) {
+        if (!preview && mUpdateChecker.getPreferredHost() == null) {
             mUpdateChecker.setPreferredHost(Helpers.getHost(updateUrls[0]));
         }
 

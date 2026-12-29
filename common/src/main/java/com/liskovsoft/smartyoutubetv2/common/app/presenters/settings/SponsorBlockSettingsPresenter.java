@@ -36,7 +36,15 @@ public class SponsorBlockSettingsPresenter extends BasePresenter<Void> {
 
     public void show(Runnable onFinish) {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
+        populate(settingsPresenter);
+        settingsPresenter.showDialog(getContext().getString(R.string.content_block_provider), onFinish);
+    }
 
+    public static void preview(Context context, AppDialogPresenter target) {
+        new SponsorBlockSettingsPresenter(context).populate(target);
+    }
+
+    private void populate(AppDialogPresenter settingsPresenter) {
         appendSponsorBlockSwitch(settingsPresenter);
         appendExcludeChannelButton(settingsPresenter);
         appendActionsCategory(settingsPresenter);
@@ -44,8 +52,6 @@ public class SponsorBlockSettingsPresenter extends BasePresenter<Void> {
         appendIgnoreShortSegmentsCategory(settingsPresenter);
         appendMiscCategory(settingsPresenter);
         appendLinks(settingsPresenter);
-
-        settingsPresenter.showDialog(getContext().getString(R.string.content_block_provider), onFinish);
     }
 
     public void show() {

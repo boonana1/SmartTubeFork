@@ -55,14 +55,20 @@ public class RemoteControlSettingsPresenter extends BasePresenter<Void> {
 
     private void createAndShowDialog() {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
+        populate(settingsPresenter);
+        settingsPresenter.showDialog(getContext().getString(R.string.settings_remote_control), this::unhold);
+    }
 
+    public static void preview(Context context, AppDialogPresenter target) {
+        new RemoteControlSettingsPresenter(context).populate(target);
+    }
+
+    private void populate(AppDialogPresenter settingsPresenter) {
         appendDeviceLinkSwitch(settingsPresenter);
         appendDialSwitch(settingsPresenter);
         appendAddDeviceButton(settingsPresenter);
         appendRemoveAllDevicesButton(settingsPresenter);
         appendMiscCategory(settingsPresenter);
-
-        settingsPresenter.showDialog(getContext().getString(R.string.settings_remote_control), this::unhold);
     }
 
     private void appendDeviceLinkSwitch(AppDialogPresenter settingsPresenter) {

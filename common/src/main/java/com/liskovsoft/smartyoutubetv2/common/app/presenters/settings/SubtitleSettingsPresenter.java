@@ -24,7 +24,15 @@ public class SubtitleSettingsPresenter extends BasePresenter<Void> {
 
     public void show() {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
+        populate(settingsPresenter);
+        settingsPresenter.showDialog(getContext().getString(R.string.subtitle_category_title));
+    }
 
+    public static void preview(Context context, AppDialogPresenter target) {
+        new SubtitleSettingsPresenter(context).populate(target);
+    }
+
+    private void populate(AppDialogPresenter settingsPresenter) {
         settingsPresenter.appendSingleSwitch(AppDialogUtil.createSubtitleChannelOption(getContext()));
         // Can't work properly. There is no robust language detection.
         //appendSubtitleLanguageCategory(settingsPresenter);
@@ -32,8 +40,6 @@ public class SubtitleSettingsPresenter extends BasePresenter<Void> {
         appendSubtitleStyleCategory(settingsPresenter);
         appendSubtitleSizeCategory(settingsPresenter);
         appendSubtitlePositionCategory(settingsPresenter);
-
-        settingsPresenter.showDialog(getContext().getString(R.string.subtitle_category_title));
     }
 
     //private void appendSubtitleLanguageCategory(AppSettingsPresenter settingsPresenter) {

@@ -75,11 +75,20 @@ final class HybridVideoMenu {
                 : new android.widget.FrameLayout.LayoutParams(-1, -1);
         lp.setMargins(0, dp(settingsPane ? 60 : 14), dp(14), dp(14));
         root.setLayoutParams(lp);
-        root.setBackground(HybridGlass.panel(settingsPane ? null : source, true, 0.375f, density));
+        if (settingsPane) {
+            GradientDrawable opaque = new GradientDrawable();
+            opaque.setColor(0xff172332);
+            opaque.setCornerRadius(dp(15));
+            opaque.setStroke(1, 0x40ffffff);
+            root.setBackground(opaque);
+        } else {
+            root.setBackground(HybridGlass.panel(source, true, 0.375f, density));
+        }
         root.setPadding(dp(10), dp(12), dp(10), dp(12));
         View list = root.findViewById(R.id.list);
         if (list != null) {
             list.setBackground(null);
+            if (settingsPane && list instanceof RecyclerView) styleRows((RecyclerView) list);
             list.setPadding(0, 0, 0, 0);
         }
         View titleBar = root.findViewById(R.id.decor_title_container);
@@ -163,17 +172,28 @@ final class HybridVideoMenu {
         if (!(list instanceof RecyclerView)) return;
         RecyclerView choices = (RecyclerView) list;
         choices.setBackground(null);
+        styleRows(choices);
+    }
+
+    private static void styleRows(RecyclerView choices) {
+        for (int i = 0; i < choices.getChildCount(); i++) styleRow(choices.getChildAt(i));
         choices.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
             @Override
             public void onChildViewAttachedToWindow(View row) {
-                TextView title = row.findViewById(android.R.id.title);
-                if (title == null) return;
-                bindLabel(row, title);
+                styleRow(row);
             }
 
             @Override
             public void onChildViewDetachedFromWindow(View row) {}
         });
+    }
+
+    private static void styleRow(View row) {
+        TextView title = row.findViewById(android.R.id.title);
+        if (title != null) {
+            title.setTextSize(15);
+            bindLabel(row, title);
+        }
     }
 
     private static ColorStateList actionColors() {
@@ -191,10 +211,16 @@ final class HybridVideoMenu {
         background.addState(focus, active);
         row.setBackground(background);
         View button = row.findViewById(R.id.button);
+        View checkbox = row.findViewById(android.R.id.checkbox);
+        TextView summary = row.findViewById(android.R.id.summary);
         View.OnFocusChangeListener focusStyle = (v, focused) -> {
             int color = focused ? 0xff11151b : Color.WHITE;
             label.setTextColor(color);
             HybridType.apply(label, focused ? 700 : 500);
+            if (summary != null) summary.setTextColor(focused ? 0xff374353 : 0xffbcc2cb);
+            if (checkbox instanceof android.widget.CompoundButton) {
+                ((android.widget.CompoundButton) checkbox).setButtonTintList(ColorStateList.valueOf(color));
+            }
             if (button instanceof android.widget.CompoundButton) {
                 ((android.widget.CompoundButton) button).setButtonTintList(ColorStateList.valueOf(color));
             }

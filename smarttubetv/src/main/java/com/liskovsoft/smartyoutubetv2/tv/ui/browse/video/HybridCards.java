@@ -33,10 +33,20 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview.ComplexImage
 @TargetApi(21)
 public final class HybridCards extends VideoCardPresenter {
     private final int gridWidth;
+    private final boolean shorts;
+
+    public static HybridCards forShorts(androidx.fragment.app.Fragment parent) {
+        return new HybridCards(parent, 0, true);
+    }
 
     private final BrowseFragment owner;
 
     public HybridCards(androidx.fragment.app.Fragment parent, int gridWidth) {
+        this(parent, gridWidth, false);
+    }
+
+    private HybridCards(androidx.fragment.app.Fragment parent, int gridWidth, boolean shorts) {
+        this.shorts = shorts;
         owner = parent instanceof BrowseFragment ? (BrowseFragment) parent : null;
         this.gridWidth = gridWidth;
     }
@@ -134,6 +144,8 @@ public final class HybridCards extends VideoCardPresenter {
     @Override
     protected Pair<Integer, Integer> getCardDimensPx(Context context) {
         float scale = MainUIData.instance(context).getVideoGridScale();
+        if (shorts) return GridFragmentHelper.getCardDimensPx(context,
+                R.dimen.shorts_card_width, R.dimen.shorts_card_height, scale);
         int width = gridWidth > 0 ? gridWidth : Math.round(232 * context.getResources().getDisplayMetrics().density * scale);
         return Pair.create(width, Math.round(width * 9f / 16));
     }

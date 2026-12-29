@@ -29,15 +29,21 @@ public class SearchSettingsPresenter extends BasePresenter<Void> {
 
     public void show() {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
-
-        appendSpeechRecognizerCategory(settingsPresenter);
-        appendMiscCategory(settingsPresenter);
-
+        populate(settingsPresenter);
         settingsPresenter.showDialog(getContext().getString(R.string.dialog_search), () -> {
             if (mSearchData.isSearchHistoryDisabled()) {
                 MediaServiceManager.instance().clearSearchHistory();
             }
         });
+    }
+
+    public static void preview(Context context, AppDialogPresenter target) {
+        new SearchSettingsPresenter(context).populate(target);
+    }
+
+    private void populate(AppDialogPresenter settingsPresenter) {
+        appendSpeechRecognizerCategory(settingsPresenter);
+        appendMiscCategory(settingsPresenter);
     }
 
     private void appendSpeechRecognizerCategory(AppDialogPresenter settingsPresenter) {

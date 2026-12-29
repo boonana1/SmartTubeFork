@@ -26,12 +26,18 @@ public class AutoFrameRateSettingsPresenter extends BasePresenter<Void> {
 
     public void show(Runnable onFinish) {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
+        populate(settingsPresenter);
+        settingsPresenter.showDialog(getContext().getString(R.string.auto_frame_rate), onFinish);
+    }
 
+    public static void preview(Context context, AppDialogPresenter target) {
+        new AutoFrameRateSettingsPresenter(context).populate(target);
+    }
+
+    private void populate(AppDialogPresenter settingsPresenter) {
         appendAutoFrameRateCategory(settingsPresenter);
         appendAutoFrameRatePauseCategory(settingsPresenter);
         appendAutoFrameRateModesCategory(settingsPresenter);
-
-        settingsPresenter.showDialog(getContext().getString(R.string.auto_frame_rate), onFinish);
     }
 
     private void appendAutoFrameRateCategory(AppDialogPresenter settingsPresenter) {

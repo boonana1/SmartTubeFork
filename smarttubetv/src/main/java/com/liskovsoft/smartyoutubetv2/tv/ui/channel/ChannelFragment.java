@@ -44,6 +44,10 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
         return hybrid ? new HybridCards(this, 0) : super.createCardPresenter();
     }
 
+    @Override protected VideoCardPresenter createShortsPresenter() {
+        return hybrid ? HybridCards.forShorts(this) : super.createShortsPresenter();
+    }
+
     @Override protected ListRowPresenter createRowPresenter() {
         return hybrid ? new HybridCards.Rows() : super.createRowPresenter();
     }
@@ -51,7 +55,16 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
     @Override public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle state) {
         View rows = super.onCreateView(inflater, container, state);
         if (!hybrid) return rows;
-        FrameLayout root = new FrameLayout(requireContext());
+        FrameLayout root = new FrameLayout(requireContext()) {
+            @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+                if (searchHolder != null && searchHolder.view.hasFocus()
+                        && event.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_DOWN) {
+                    if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) rows.requestFocus(View.FOCUS_DOWN);
+                    return true;
+                }
+                return super.dispatchKeyEvent(event);
+            }
+        };
         panorama = new HybridHome(this, rows);
         root.addView(panorama);
         if (MainUIData.instance(requireContext()).isChannelSearchBarEnabled()) {
@@ -71,6 +84,9 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
             fieldParams.addRule(android.widget.RelativeLayout.START_OF, R.id.search_settings_orb);
             fieldParams.setMarginEnd(panorama.dp(8));
             search.onBindViewHolder(searchHolder, channelHeader);
+            HybridChannelSearch.style(bar);
+            // The stock search layout requests mic focus during inflation.
+            searchHolder.view.clearFocus();
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, panorama.dp(62));
             lp.topMargin = panorama.dp(39);
             lp.setMarginStart(panorama.dp(84));
@@ -84,7 +100,21 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
 
     @Override public void onViewCreated(View view, Bundle state) {
         super.onViewCreated(view, state);
-        if (panorama != null) setAlignment(panorama.dp(40));
+        if (panorama != null) {
+            setAlignment(panorama.dp(40));
+            androidx.leanback.widget.VerticalGridView grid = getVerticalGridView();
+            grid.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override public void onLayoutChange(View v, int l, int t, int r, int b,
+                        int oldL, int oldT, int oldR, int oldB) {
+                    if (grid.getChildCount() == 0) return;
+                    grid.removeOnLayoutChangeListener(this);
+                    if (!view.hasFocus() || (searchHolder != null && searchHolder.view.hasFocus())) {
+                        grid.requestFocus();
+                    }
+                }
+            });
+            grid.requestFocus();
+        }
     }
 
     @Override protected void updateBackground(Video video) {

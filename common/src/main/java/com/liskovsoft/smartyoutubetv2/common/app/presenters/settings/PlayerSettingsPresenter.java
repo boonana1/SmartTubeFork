@@ -58,7 +58,15 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
 
     public void show() {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
+        populate(settingsPresenter);
+        settingsPresenter.showDialog(getContext().getString(R.string.settings_player), mOnFinish);
+    }
 
+    public static void preview(Context context, AppDialogPresenter target) {
+        new PlayerSettingsPresenter(context).populate(target);
+    }
+
+    private void populate(AppDialogPresenter settingsPresenter) {
         appendPlaybackModeCategory(settingsPresenter);
         appendVideoPresetsCategory(settingsPresenter);
         appendPlayerButtonsCategory(settingsPresenter);
@@ -82,8 +90,6 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
         appendSleepTimerCategory(settingsPresenter);
         appendMiscCategory(settingsPresenter);
         appendDeveloperCategory(settingsPresenter);
-
-        settingsPresenter.showDialog(getContext().getString(R.string.settings_player), mOnFinish);
     }
 
     private void appendOKButtonCategory(AppDialogPresenter settingsPresenter) {

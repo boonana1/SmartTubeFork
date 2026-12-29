@@ -29,6 +29,7 @@ public final class HybridDetailRail extends FrameLayout implements ViewTreeObser
     private final ScrollView panel;
     private final LinearLayout sections;
     private View previous;
+    private View currentRow;
     private boolean open;
 
     public static void attach(FrameLayout root, View content) {
@@ -70,7 +71,6 @@ public final class HybridDetailRail extends FrameLayout implements ViewTreeObser
 
         title = new HybridTitle(context);
         title.setOnSearchClickedListener(v -> SearchPresenter.instance(context).startSearch(null));
-        title.updateComponentsVisibility(TitleViewAdapter.FULL_VIEW_VISIBLE);
         addView(title);
         findViewById(R.id.title_orb).setOnKeyListener(this::returnToContent);
         findViewById(R.id.account_orb).setOnKeyListener(this::returnToContent);
@@ -88,6 +88,7 @@ public final class HybridDetailRail extends FrameLayout implements ViewTreeObser
         int id = (int) header.getId();
         boolean current = browse.getCurrentSection() != null && id == browse.getCurrentSection().getId();
         LinearLayout row = new LinearLayout(c);
+        if (current) currentRow = row;
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setFocusable(true);
         row.setContentDescription(header.getName());
@@ -142,7 +143,15 @@ public final class HybridDetailRail extends FrameLayout implements ViewTreeObser
                 || findViewById(R.id.account_orb).hasFocus();
         if (open == expand) return;
         open = expand;
-        if (open) previous = old;
+        if (open) {
+            previous = old;
+            // Geometric focus search often chooses the update badge opposite the first card.
+            if (currentRow != null && old != null && next != currentRow) {
+                post(() -> {
+                    if (open && findFocus() == next) currentRow.requestFocus();
+                });
+            }
+        }
         title.expand(open);
         shade.animate().alpha(open ? 1f : 0f).setDuration(150).start();
         View surface = (View) panel.getParent();
@@ -154,6 +163,10 @@ public final class HybridDetailRail extends FrameLayout implements ViewTreeObser
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        // NavigateTitleView requires a window token to initialise the account and clock.
+        title.post(() -> {
+            if (title.isAttachedToWindow()) title.updateComponentsVisibility(TitleViewAdapter.FULL_VIEW_VISIBLE);
+        });
         getViewTreeObserver().addOnGlobalFocusChangeListener(this);
     }
 

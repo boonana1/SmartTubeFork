@@ -49,7 +49,7 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
     private final List<VideoGroup> mPendingUpdates = new ArrayList<>();
     private VideoGroupPresenter mMainPresenter;
     private VideoCardPresenter mCardPresenter;
-    private ShortsCardPresenter mShortsPresenter;
+    private VideoCardPresenter mShortsPresenter;
     private int mSelectedRowIndex = -1;
     private ChannelHeaderCallback mChannelHeaderCallback;
 
@@ -59,7 +59,7 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
         
         mMainPresenter = getMainPresenter();
         mCardPresenter = createCardPresenter();
-        mShortsPresenter = new ShortsCardPresenter();
+        mShortsPresenter = createShortsPresenter();
         mBackgroundManager = ((LeanbackActivity) getActivity()).getBackgroundManager();
 
         setupAdapter();
@@ -82,6 +82,10 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
         for (VideoGroup group : copyArray) {
             update(group);
         }
+    }
+
+    protected VideoCardPresenter createShortsPresenter() {
+        return new ShortsCardPresenter();
     }
 
     protected VideoCardPresenter createCardPresenter() {

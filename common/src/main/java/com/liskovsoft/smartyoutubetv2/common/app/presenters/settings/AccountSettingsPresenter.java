@@ -64,19 +64,26 @@ public class AccountSettingsPresenter extends BasePresenter<Void> {
 
     private void createAndShowDialog(List<Account> accounts, List<Drawable> icons) {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
+        populate(settingsPresenter, accounts, icons);
+        Account account = getSignInService().getSelectedAccount();
+        int accountIndex = accounts != null ? accounts.indexOf(account) : -1;
+        CharSequence accountIcon = accountIndex != -1 ? Utils.icon(icons.get(accountIndex)) : null;
+        settingsPresenter.showDialog(account != null ? TextUtils.concat(accountIcon, " ", account.getName())
+                : getContext().getString(R.string.settings_accounts), this::unhold);
+    }
 
+    public static void preview(Context context, AppDialogPresenter target) {
+        AccountSettingsPresenter presenter = new AccountSettingsPresenter(context);
+        presenter.populate(target, presenter.getSignInService().getAccounts(), null);
+    }
+
+    private void populate(AppDialogPresenter settingsPresenter, List<Account> accounts, List<Drawable> icons) {
         appendSelectAccountSection(accounts, icons, settingsPresenter);
         appendSignInButton(settingsPresenter);
         appendSignOutSection(accounts, icons, settingsPresenter);
         appendProtectAccountWithPassword(settingsPresenter);
         appendSeparateSettings(settingsPresenter);
         appendSelectAccountOnBoot(settingsPresenter);
-
-        Account account = getSignInService().getSelectedAccount();
-        int accountIndex = accounts != null ? accounts.indexOf(account) : -1;
-        CharSequence accountIcon = accountIndex != -1 ? Utils.icon(icons.get(accountIndex)) : null;
-        settingsPresenter.showDialog(account != null ? TextUtils.concat(accountIcon, " ", account.getName())
-                : getContext().getString(R.string.settings_accounts), this::unhold);
     }
 
     private void appendSelectAccountSection(List<Account> accounts, List<Drawable> icons, AppDialogPresenter settingsPresenter) {
@@ -99,7 +106,7 @@ public class AccountSettingsPresenter extends BasePresenter<Void> {
 
         for (Account account : accounts) {
             index++;
-            CharSequence icon = Utils.icon(icons.get(index));
+            CharSequence icon = icons == null ? "" : Utils.icon(icons.get(index));
             optionItems.add(UiOptionItem.from(
                     TextUtils.concat(icon, " ", getFullName(account)), option -> {
                         AccountSelectionPresenter.instance(getContext()).selectAccount(account);
@@ -127,7 +134,7 @@ public class AccountSettingsPresenter extends BasePresenter<Void> {
 
         for (Account account : accounts) {
             index++;
-            CharSequence icon = Utils.icon(icons.get(index));
+            CharSequence icon = icons == null ? "" : Utils.icon(icons.get(index));
             optionItems.add(UiOptionItem.from(
                     TextUtils.concat(icon, " ", getFullName(account)), option ->
                         AppDialogUtil.showConfirmationDialog(

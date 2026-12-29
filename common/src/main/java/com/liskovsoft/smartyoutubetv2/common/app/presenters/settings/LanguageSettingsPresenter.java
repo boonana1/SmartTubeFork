@@ -38,11 +38,17 @@ public class LanguageSettingsPresenter extends BasePresenter<Void> {
 
     public void show() {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
+        populate(settingsPresenter);
+        settingsPresenter.showDialog(getContext().getString(R.string.settings_language_country), mOnFinish);
+    }
 
+    public static void preview(Context context, AppDialogPresenter target) {
+        new LanguageSettingsPresenter(context).populate(target);
+    }
+
+    private void populate(AppDialogPresenter settingsPresenter) {
         appendLanguageCategory(settingsPresenter);
         appendCountryCategory(settingsPresenter);
-
-        settingsPresenter.showDialog(getContext().getString(R.string.settings_language_country), mOnFinish);
     }
 
     private void appendLanguageCategory(AppDialogPresenter settingsPresenter) {

@@ -187,6 +187,17 @@ public class AppDialogPresenter extends BasePresenter<AppDialogView> {
         return isDialogShown() && isTypeComments();
     }
 
+    /** Build the same rows without using the active dialog, launching a view or running callbacks. */
+    public interface Preview {
+        void populate(Context context, AppDialogPresenter target);
+    }
+
+    public static List<OptionCategory> preview(Context context, Preview source) {
+        AppDialogPresenter target = new AppDialogPresenter(context);
+        source.populate(context, target);
+        return target.mCategories;
+    }
+
     public void appendCategory(OptionCategory category) {
         mCategories.add(category);
     }
