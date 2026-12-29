@@ -26,6 +26,7 @@ import java.util.Set;
 
 public class AppPreferenceManager {
     boolean hybridActions;
+    boolean settingsPane;
     private final Context mContext;
     private final Runnable mOnChange;
 
@@ -53,6 +54,19 @@ public class AppPreferenceManager {
     }
 
     public Preference createPreference(OptionCategory category) {
+        Preference pref = buildPreference(category);
+        if (settingsPane && pref != null) {
+            pref.setLayoutResource(R.layout.hybrid_setting);
+            if (pref instanceof CheckBoxPreference) {
+                pref.setWidgetLayoutResource(R.layout.hybrid_setting_check);
+            } else if (!(pref instanceof ListPreference)) {
+                pref.setSummary("›");
+            }
+        }
+        return pref;
+    }
+
+    private Preference buildPreference(OptionCategory category) {
         switch (category.type) {
             case OptionCategory.TYPE_CHECKBOX_LIST:
                 return createCheckedListPreference(category);
@@ -167,7 +181,14 @@ public class AppPreferenceManager {
     }
 
     public Preference createRadioListPreference(OptionCategory category) {
-        ListPreference pref = new ListPreference(mContext);
+        ListPreference pref = settingsPane ? new ListPreference(mContext) {
+            @Override public CharSequence getSummary() {
+                // Use the preference value after a change, not the initial selection snapshot.
+                int index = findIndexOfValue(getValue());
+                if (index < 0 || index >= category.options.size()) return "›";
+                return category.options.get(index).getTitle();
+            }
+        } : new ListPreference(mContext);
 
         initSingleSelectListPreference(category, pref);
 

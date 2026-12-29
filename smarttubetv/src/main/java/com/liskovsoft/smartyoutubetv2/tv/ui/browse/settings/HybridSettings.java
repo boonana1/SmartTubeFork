@@ -31,6 +31,7 @@ final class HybridSettings extends Presenter {
     private LinearLayout details;
     private int columnWidth;
     private Runnable pending;
+    private SettingsItem displayed;
 
     private static int dp(Context c, int value) {
         return Math.round(c.getResources().getDisplayMetrics().density * value);
@@ -58,7 +59,7 @@ final class HybridSettings extends Presenter {
         Context c = root.getContext();
         root.setBackgroundColor(0xff0a1018);
         FrameLayout dock = root.findViewById(R.id.browse_grid_dock);
-        columnWidth = Math.round(c.getResources().getDisplayMetrics().widthPixels * .32f);
+        columnWidth = HybridSettingsPanel.columnWidth(root);
         TextView heading = label(c, 22, 700);
         heading.setText(R.string.header_settings);
         FrameLayout.LayoutParams top = new FrameLayout.LayoutParams(-2, dp(c, 56), Gravity.START);
@@ -79,15 +80,13 @@ final class HybridSettings extends Presenter {
         details = new LinearLayout(c);
         details.setOrientation(LinearLayout.VERTICAL);
         FrameLayout.LayoutParams right = new FrameLayout.LayoutParams(-1, -1, Gravity.TOP | Gravity.START);
-        right.setMarginStart(dp(c, 116) + columnWidth);
-        right.setMarginEnd(dp(c, 36));
-        right.topMargin = dp(c, 70);
-        right.bottomMargin = dp(c, 14);
         dock.addView(details, right);
+        HybridSettingsPanel.layout(details, false);
     }
 
     void detach() {
         cancelPreview();
+        displayed = null;
         details = null;
     }
 
@@ -99,13 +98,19 @@ final class HybridSettings extends Presenter {
     void preview(SettingsItem item) {
         cancelPreview();
         if (details == null) return;
+        // Returning from the editor must refresh values before the next frame.
+        boolean returning = displayed == item;
+        displayed = item;
         Context c = details.getContext();
         details.removeAllViews();
         TextView name = label(c, 21, 700);
-        name.setText(item.title);
-        details.addView(name, -1, dp(c, 50));
+        if (item.imageResId == R.drawable.settings_main_ui) name.setText(R.string.dialog_main_ui);
+        else if (item.imageResId == R.drawable.settings_search) name.setText(R.string.dialog_search);
+        else name.setText(item.title);
+        details.addView(name, -1, -2);
+        HybridSettingsPanel.heading(name);
         if (GeneralData.instance(c).getSettingsPassword() != null) {
-            line(c, c.getString(R.string.enter_settings_password), "");
+            line(c, c.getString(R.string.enter_settings_password), "", null);
             return;
         }
         if (item.preview == null) return;
@@ -125,39 +130,44 @@ final class HybridSettings extends Presenter {
                 if (category == null || category.options == null) continue;
                 CharSequence title = category.title;
                 CharSequence value = "›";
+                Boolean checked = null;
                 if (!category.options.isEmpty()) {
                     OptionItem first = category.options.get(0);
                     if (first == null) continue;
                     if (TextUtils.isEmpty(title)) title = first.getTitle();
                     if (category.type == OptionCategory.TYPE_SINGLE_SWITCH) {
-                        value = first.isSelected() ? "☑" : "☐";
+                        checked = first.isSelected();
                     } else if (category.type == OptionCategory.TYPE_RADIO_LIST) {
                         for (OptionItem option : category.options) {
                             if (option != null && option.isSelected()) value = option.getTitle();
                         }
                     }
                 }
-                if (!TextUtils.isEmpty(title)) line(c, title, value);
+                if (!TextUtils.isEmpty(title)) line(c, title, value, checked);
             }
         };
-        details.postDelayed(pending, 100);
+        if (returning) pending.run();
+        else details.postDelayed(pending, 100);
     }
 
-    private void line(Context c, CharSequence title, CharSequence value) {
-        LinearLayout row = new LinearLayout(c);
-        TextView text = label(c, 15, 500);
+    private void line(Context c, CharSequence title, CharSequence value, Boolean checked) {
+        android.view.LayoutInflater inflater = android.view.LayoutInflater.from(c);
+        View row = inflater.inflate(R.layout.hybrid_setting, details, false);
+        HybridSettingsPanel.styleRow(row);
+        TextView text = row.findViewById(android.R.id.title);
+        TextView selected = row.findViewById(android.R.id.summary);
         text.setText(title);
-        row.addView(text, new LinearLayout.LayoutParams(0, -1, 1));
-        TextView selected = label(c, 14, 400);
-        selected.setTextColor(0xffa4c6ea);
-        selected.setMaxWidth(Math.round(c.getResources().getDisplayMetrics().widthPixels * .20f));
-        selected.setPaddingRelative(dp(c, 8), 0, 0, 0);
-        selected.setText(value);
-        row.addView(selected, -2, -1);
-        details.addView(row, -1, dp(c, 35));
-        View rule = new View(c);
-        rule.setBackgroundColor(0x20ffffff);
-        details.addView(rule, -1, 1);
+        if (checked != null) {
+            selected.setVisibility(View.GONE);
+            ViewGroup frame = row.findViewById(android.R.id.widget_frame);
+            inflater.inflate(R.layout.hybrid_setting_check, frame, true);
+            android.widget.CheckBox box = frame.findViewById(android.R.id.checkbox);
+            box.setChecked(checked);
+            box.setButtonTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+        } else {
+            selected.setText(value);
+        }
+        details.addView(row);
     }
 
     @Override public ViewHolder onCreateViewHolder(ViewGroup parent) {

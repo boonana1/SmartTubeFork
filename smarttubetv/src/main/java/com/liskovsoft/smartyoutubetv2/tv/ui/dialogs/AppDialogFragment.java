@@ -333,7 +333,8 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
             mExtractedContext = (Context) Helpers.getField(this, "mStyledContext");
             // Note, don't use external manager (probable focus lost and visual bugs)
             mManager = new AppPreferenceManager(mExtractedContext);
-            mManager.hybridActions = hybridActions;
+            mManager.hybridActions = hybridActions && !settingsPane;
+            mManager.settingsPane = settingsPane;
 
             initPrefs();
 

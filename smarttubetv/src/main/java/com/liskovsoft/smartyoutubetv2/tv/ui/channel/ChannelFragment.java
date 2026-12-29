@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.channel;
 
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -56,11 +57,25 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
         View rows = super.onCreateView(inflater, container, state);
         if (!hybrid) return rows;
         FrameLayout root = new FrameLayout(requireContext()) {
-            @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
-                if (searchHolder != null && searchHolder.view.hasFocus()
-                        && event.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_DOWN) {
-                    if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) rows.requestFocus(View.FOCUS_DOWN);
-                    return true;
+            private int searchTarget = R.id.lb_search_bar_speech_orb;
+
+            @Override public boolean dispatchKeyEvent(KeyEvent event) {
+                if (searchHolder != null && event.getAction() == KeyEvent.ACTION_DOWN) {
+                    View header = searchHolder.view;
+                    if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP && rows.hasFocus() && getPosition() == 0) {
+                        // Do not let geometric focus search jump sideways into the navigation rail.
+                        View target = header.findViewById(searchTarget);
+                        if (target == null || !target.isShown() || !target.requestFocus(View.FOCUS_UP)) {
+                            header.requestFocus(View.FOCUS_UP);
+                        }
+                        return true;
+                    }
+                    if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN && header.hasFocus()) {
+                        View current = header.findFocus();
+                        if (current != null && current.getId() != View.NO_ID) searchTarget = current.getId();
+                        rows.requestFocus(View.FOCUS_DOWN);
+                        return true;
+                    }
                 }
                 return super.dispatchKeyEvent(event);
             }
@@ -82,6 +97,7 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
                     (android.widget.RelativeLayout.LayoutParams) field.getLayoutParams();
             fieldParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
             fieldParams.addRule(android.widget.RelativeLayout.START_OF, R.id.search_settings_orb);
+            fieldParams.setMarginStart(panorama.dp(8));
             fieldParams.setMarginEnd(panorama.dp(8));
             search.onBindViewHolder(searchHolder, channelHeader);
             HybridChannelSearch.style(bar);

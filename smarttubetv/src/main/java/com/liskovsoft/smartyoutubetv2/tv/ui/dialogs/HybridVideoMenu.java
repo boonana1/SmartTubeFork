@@ -22,6 +22,7 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridGlass;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridType;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.settings.HybridSettingsPanel;
 
 /** Keep the original preferences and back stack. Share the sheet across browse actions. */
 @TargetApi(21)
@@ -73,22 +74,24 @@ final class HybridVideoMenu {
         ViewGroup.MarginLayoutParams lp = root.getLayoutParams() instanceof ViewGroup.MarginLayoutParams
                 ? (ViewGroup.MarginLayoutParams) root.getLayoutParams()
                 : new android.widget.FrameLayout.LayoutParams(-1, -1);
-        lp.setMargins(0, dp(settingsPane ? 60 : 14), dp(14), dp(14));
-        root.setLayoutParams(lp);
         if (settingsPane) {
-            GradientDrawable opaque = new GradientDrawable();
-            opaque.setColor(0xff172332);
-            opaque.setCornerRadius(dp(15));
-            opaque.setStroke(1, 0x40ffffff);
-            root.setBackground(opaque);
+            if (root.getLayoutParams() != lp) root.setLayoutParams(lp);
+            HybridSettingsPanel.layout(root, true);
         } else {
+            lp.setMargins(0, dp(14), dp(14), dp(14));
+            root.setLayoutParams(lp);
             root.setBackground(HybridGlass.panel(source, true, 0.375f, density));
+            root.setPadding(dp(10), dp(12), dp(10), dp(12));
         }
-        root.setPadding(dp(10), dp(12), dp(10), dp(12));
         View list = root.findViewById(R.id.list);
         if (list != null) {
             list.setBackground(null);
-            if (settingsPane && list instanceof RecyclerView) styleRows((RecyclerView) list);
+            if (settingsPane && list instanceof RecyclerView) {
+                styleRows((RecyclerView) list);
+                if (list instanceof androidx.leanback.widget.VerticalGridView) {
+                    ((androidx.leanback.widget.VerticalGridView) list).setVerticalSpacing(0);
+                }
+            }
             list.setPadding(0, 0, 0, 0);
         }
         View titleBar = root.findViewById(R.id.decor_title_container);
@@ -97,6 +100,11 @@ final class HybridVideoMenu {
             titleBar.setBackground(null);
         }
         TextView title = root.findViewById(R.id.decor_title);
+        if (settingsPane) {
+            if (title != null) HybridSettingsPanel.heading(title);
+            // The matching panel is already visible behind this window. Only focus should change.
+            return;
+        }
         if (title != null) {
             title.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
             if (title.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
@@ -147,9 +155,9 @@ final class HybridVideoMenu {
     }
 
     private void applyDock() {
-        host.setBackgroundColor(settingsPane ? 0x30000000 : 0x79000000);
+        host.setBackgroundColor(settingsPane ? Color.TRANSPARENT : 0x79000000);
         int screen = host.getResources().getDisplayMetrics().widthPixels;
-        dock.getLayoutParams().width = settingsPane ? screen - Math.round(screen * .32f) - dp(100) : backdrop.width;
+        dock.getLayoutParams().width = settingsPane ? screen - HybridSettingsPanel.start(host) : backdrop.width;
         dock.requestLayout();
     }
 
@@ -191,6 +199,7 @@ final class HybridVideoMenu {
     private static void styleRow(View row) {
         TextView title = row.findViewById(android.R.id.title);
         if (title != null) {
+            if (row.findViewById(android.R.id.summary) != null) HybridSettingsPanel.styleRow(row);
             title.setTextSize(15);
             bindLabel(row, title);
         }
@@ -216,8 +225,8 @@ final class HybridVideoMenu {
         View.OnFocusChangeListener focusStyle = (v, focused) -> {
             int color = focused ? 0xff11151b : Color.WHITE;
             label.setTextColor(color);
-            HybridType.apply(label, focused ? 700 : 500);
-            if (summary != null) summary.setTextColor(focused ? 0xff374353 : 0xffbcc2cb);
+            HybridType.apply(label, focused && summary == null ? 700 : 500);
+            if (summary != null) summary.setTextColor(focused ? 0xff374353 : 0xffa4c6ea);
             if (checkbox instanceof android.widget.CompoundButton) {
                 ((android.widget.CompoundButton) checkbox).setButtonTintList(ColorStateList.valueOf(color));
             }
