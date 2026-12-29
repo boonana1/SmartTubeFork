@@ -57,7 +57,7 @@ public class TagPresenter extends LongClickPresenter {
                     Math.round(12 * density), Math.round(6 * density));
             label.setTextSize(14);
             com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridType.apply(label, 500);
-            cardView.setClipToOutline(true);
+            if (VERSION.SDK_INT >= 21) cardView.setClipToOutline(true);
         }
         updateCardBackgroundColor(cardView, false);
         updateCardTextColor(cardView, false);
