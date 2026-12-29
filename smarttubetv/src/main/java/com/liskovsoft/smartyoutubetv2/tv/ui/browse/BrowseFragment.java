@@ -61,6 +61,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private boolean hybrid;
     private View scrim;
     private boolean menuOpen;
+    private boolean restoreSearchFocus;
     private final Runnable refreshGlass = () -> {
         if (scrim != null && getView() != null && getHeadersSupportFragment() instanceof HybridHeaders) {
             ((HybridHeaders) getHeadersSupportFragment()).refreshGlass(
@@ -224,7 +225,10 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 }
         );
 
-        setOnSearchClickedListener(view -> SearchPresenter.instance(getContext()).startSearch(null));
+        setOnSearchClickedListener(view -> {
+            restoreSearchFocus = hybrid && isShowingHeaders();
+            SearchPresenter.instance(getContext()).startSearch(null);
+        });
     }
 
     private void setupFragmentFactory() {
@@ -566,6 +570,15 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         }
 
         mIsFragmentCreated = false;
+
+        // Leanback focuses the selected section in onStart, even when Search launched the activity.
+        if (restoreSearchFocus) {
+            restoreSearchFocus = false;
+            if (isShowingHeaders() && getTitleView() != null) {
+                View search = getTitleView().findViewById(R.id.title_orb);
+                if (search != null && search.isShown()) search.requestFocus();
+            }
+        }
     }
 
     /**

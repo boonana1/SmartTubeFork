@@ -30,6 +30,7 @@ public final class HybridDetailRail extends FrameLayout implements ViewTreeObser
     private final LinearLayout sections;
     private View previous;
     private View currentRow;
+    private View firstRow;
     private boolean open;
 
     public static void attach(FrameLayout root, View content) {
@@ -72,8 +73,8 @@ public final class HybridDetailRail extends FrameLayout implements ViewTreeObser
         title = new HybridTitle(context);
         title.setOnSearchClickedListener(v -> SearchPresenter.instance(context).startSearch(null));
         addView(title);
-        findViewById(R.id.title_orb).setOnKeyListener(this::returnToContent);
-        findViewById(R.id.account_orb).setOnKeyListener(this::returnToContent);
+        findViewById(R.id.title_orb).setOnKeyListener(this::handleRailKey);
+        findViewById(R.id.account_orb).setOnKeyListener(this::handleRailKey);
 
         BrowsePresenter browse = BrowsePresenter.instance(context);
         if (browse.getView() instanceof BrowseFragment) {
@@ -88,6 +89,7 @@ public final class HybridDetailRail extends FrameLayout implements ViewTreeObser
         int id = (int) header.getId();
         boolean current = browse.getCurrentSection() != null && id == browse.getCurrentSection().getId();
         LinearLayout row = new LinearLayout(c);
+        if (firstRow == null) firstRow = row;
         if (current) currentRow = row;
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setFocusable(true);
@@ -120,7 +122,7 @@ public final class HybridDetailRail extends FrameLayout implements ViewTreeObser
             browse.onSectionLongPressed(id);
             return true;
         });
-        row.setOnKeyListener(this::returnToContent);
+        row.setOnKeyListener(this::handleRailKey);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(34));
         lp.topMargin = dp(2);
         if (res == R.drawable.hybrid_settings) {
@@ -129,7 +131,20 @@ public final class HybridDetailRail extends FrameLayout implements ViewTreeObser
         sections.addView(row, lp);
     }
 
-    private boolean returnToContent(View view, int code, KeyEvent event) {
+    private boolean handleRailKey(View view, int code, KeyEvent event) {
+        // The channel microphone is closer to the first section than the scaled search orb.
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            View search = title.findViewById(R.id.title_orb);
+            View account = title.findViewById(R.id.account_orb);
+            View lastAction = search.isShown() && search.isFocusable() ? search : account;
+            if (view == firstRow && code == KeyEvent.KEYCODE_DPAD_UP) {
+                if (lastAction.isShown()) lastAction.requestFocus();
+                return true;
+            }
+            if (view == lastAction && code == KeyEvent.KEYCODE_DPAD_DOWN && firstRow != null) {
+                return firstRow.requestFocus();
+            }
+        }
         int inward = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT;
         if (code != KeyEvent.KEYCODE_BACK && code != inward) return false;
         if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {

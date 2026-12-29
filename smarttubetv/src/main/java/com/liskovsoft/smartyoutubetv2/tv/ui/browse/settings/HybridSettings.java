@@ -2,8 +2,10 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.browse.settings;
 
 import android.annotation.TargetApi;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -186,16 +188,22 @@ final class HybridSettings extends Presenter {
         badge.setMarginEnd(dp(c, 8));
         row.addView(icon, badge);
         TextView name = label(c, 15, 500);
+        name.setDuplicateParentStateEnabled(true);
         row.addView(name, new LinearLayout.LayoutParams(0, -1, 1));
         TextView arrow = label(c, 18, 500);
+        arrow.setDuplicateParentStateEnabled(true);
         arrow.setText("›");
         row.addView(arrow, dp(c, 20), -1);
-        row.setOnFocusChangeListener((view, focus) -> {
-            int color = focus ? Color.BLACK : Color.WHITE;
-            row.setBackground(focus ? background(c, Color.WHITE) : null);
-            name.setTextColor(color);
-            arrow.setTextColor(color);
-        });
+        // The right column is a separate window. The category retains view focus behind it.
+        int[] active = {android.R.attr.state_focused, android.R.attr.state_window_focused};
+        StateListDrawable highlight = new StateListDrawable();
+        highlight.addState(active, background(c, Color.WHITE));
+        highlight.addState(new int[]{android.R.attr.state_focused}, background(c, 0x44ffffff));
+        row.setBackground(highlight);
+        ColorStateList colors = new ColorStateList(new int[][]{active, new int[0]},
+                new int[]{Color.BLACK, Color.WHITE});
+        name.setTextColor(colors);
+        arrow.setTextColor(colors);
         row.setOnKeyListener((v, code, event) -> {
             int enter = v.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL
                     ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT;
