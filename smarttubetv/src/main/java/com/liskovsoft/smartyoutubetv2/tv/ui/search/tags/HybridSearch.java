@@ -2,6 +2,7 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.search.tags;
 
 import android.annotation.TargetApi;
 import android.graphics.Color;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -27,6 +28,9 @@ final class HybridSearch {
     private final FrameLayout root;
     private final View results;
     private final HybridHome hero;
+    private final TextView status;
+    private final TextView editor;
+    private String filters = "";
     private Video selected;
     private Video shown;
     private final Runnable refresh = this::refreshPreview;
@@ -38,11 +42,27 @@ final class HybridSearch {
         // Keep the fragment container and its ID intact, with the original bar above it.
         root.removeView(results);
         hero = new HybridHome(fragment, results);
-        hero.configureSearch();
+        status = hero.configureSearch();
+        editor = root.findViewById(R.id.lb_search_text_editor);
         root.addView(hero, 0, new FrameLayout.LayoutParams(-1, -1));
         styleBar(root.findViewById(R.id.lb_search_bar));
         addBrand();
         root.getViewTreeObserver().addOnGlobalFocusChangeListener(focus);
+    }
+
+    void setFilters(String summary) {
+        filters = summary;
+        updateHint(editor.getText());
+    }
+
+    void updateHint(CharSequence query) {
+        if (!TextUtils.isEmpty(filters)) {
+            status.setText(filters);
+        } else if (TextUtils.isEmpty(query) && root.findViewById(R.id.lb_search_bar_speech_orb).getVisibility() == View.VISIBLE) {
+            status.setText(R.string.search_voice_tip);
+        } else {
+            status.setText(null);
+        }
     }
 
     private void styleBar(View bar) {

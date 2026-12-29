@@ -33,6 +33,7 @@ public final class HybridHome extends FrameLayout {
     private final TextView heading;
     private boolean compact;
     private boolean hasSearch;
+    private boolean searchPage;
     private final TextView title;
     private final TextView detail;
     private final LinearLayout caption;
@@ -92,22 +93,46 @@ public final class HybridHome extends FrameLayout {
         rows.addOnLayoutChangeListener((view, left, top, right, bottom, ol, ot, or, ob) -> {
             int inset = dp(40);
             boolean rtl = view.getLayoutDirection() == LAYOUT_DIRECTION_RTL;
-            view.setClipBounds(new android.graphics.Rect(rtl ? 0 : inset, 0,
+            // The scaled suggestion row can leave a narrow edge above the selected result.
+            int topInset = searchPage && !compact ? dp(4) : 0;
+            view.setClipBounds(new android.graphics.Rect(rtl ? 0 : inset, topInset,
                     right - left - (rtl ? inset : 0), bottom - top));
         });
     }
 
     /** Standalone search has no rail. Match the native row inset and keep the search controls fixed. */
-    public void configureSearch() {
-        ((LayoutParams) heading.getLayoutParams()).setMarginStart(dp(56));
+    public TextView configureSearch() {
+        searchPage = true;
+        // Fade into the page color before the results start, even with bright artwork.
+        View fade = new View(getContext());
+        fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x220a1018, 0x300a1018, 0x560a1018, 0x8c0a1018, SURFACE, SURFACE}));
+        banner.addView(fade, 1, new LayoutParams(MATCH_PARENT, MATCH_PARENT));
+
+        LinearLayout line = new LinearLayout(getContext());
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setBaselineAligned(false);
+        LayoutParams bounds = new LayoutParams(MATCH_PARENT, dp(40), Gravity.START | Gravity.TOP);
+        bounds.topMargin = dp(5);
+        bounds.setMarginStart(dp(56));
+        bounds.setMarginEnd(dp(270)); // Brand and optional clock.
+        banner.removeView(heading);
+        heading.setMaxWidth(dp(190));
+        line.addView(heading, WRAP_CONTENT, WRAP_CONTENT);
+        TextView status = label(14, 0xffcbd9ed);
+        HybridType.apply(status, 500);
+        status.setPaddingRelative(dp(16), 0, 0, 0);
+        line.addView(status, new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1));
+        banner.addView(line, bounds);
         ((LayoutParams) caption.getLayoutParams()).setMarginStart(dp(56));
         ((LayoutParams) rows.getLayoutParams()).setMarginStart(0);
         showChannel(getResources().getString(R.string.title_search), true, true);
+        return status;
     }
 
     public void showChannel(String name, boolean collapse, boolean searchEnabled) {
         hasSearch = searchEnabled;
-        ((LayoutParams) caption.getLayoutParams()).topMargin = dp(hasSearch ? 103 : 58);
+        ((LayoutParams) caption.getLayoutParams()).topMargin = dp(searchPage ? 112 : hasSearch ? 103 : 58);
         heading.setText(name);
         if (compact == collapse) return;
         compact = collapse;

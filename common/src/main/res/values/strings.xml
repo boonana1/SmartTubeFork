@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="header_home">Home</string>
+    <string name="reset_search_filters">Reset filters</string>
+    <string name="search_voice_tip">Select the microphone and press OK to speak</string>
     <string name="title_search">Search</string>
     <string name="header_subscriptions">Subscriptions</string>
     <string name="header_history">History</string>

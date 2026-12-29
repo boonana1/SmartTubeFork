@@ -34,7 +34,14 @@ public final class HybridChannelSearch {
             styleField(shape, editor, focused);
         });
         styleField(shape, editor, editor.hasFocus());
-        styleButton(bar.findViewById(R.id.lb_search_bar_speech_orb));
+        SpeechOrbView mic = bar.findViewById(R.id.lb_search_bar_speech_orb);
+        styleButton(mic);
+        View.OnFocusChangeListener speechFocus = mic.getOnFocusChangeListener();
+        mic.setOnFocusChangeListener((v, focused) -> {
+            // SearchBar.updateUi changes both editor colors when speech focus changes.
+            speechFocus.onFocusChange(v, focused);
+            styleField(shape, editor, editor.hasFocus());
+        });
         styleButton(bar.findViewById(R.id.search_settings_orb));
         styleButton(bar.findViewById(R.id.lb_search_bar_search_orb));
     }

@@ -5,6 +5,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.search.MediaServiceSearc
 import com.liskovsoft.smartyoutubetv2.common.app.models.search.vineyard.Tag;
 
 public interface SearchView {
+    default void onSearchFiltersChanged() {}
     void updateSearch(VideoGroup group);
     void clearSearch();
     void clearSearchTags();

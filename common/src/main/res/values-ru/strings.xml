@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="reset_search_filters">Сбросить фильтры</string>
+    <string name="search_voice_tip">Для голосового поиска выберите микрофон и нажмите ОК</string>
     <string name="title_search">Поиск</string>
     <string name="header_home">Главная</string>
     <string name="header_subscriptions">Подписки</string>

@@ -90,12 +90,16 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         super.onFinish();
 
         mSearchText = null;
+        clearFilters();
+        mIsVoice = false;
+    }
+
+    private void clearFilters() {
         mUploadDateOptions = 0;
         mDurationOptions = 0;
         mTypeOptions = 0;
         mFeatureOptions = 0;
         mSortingOptions = 0;
-        mIsVoice = false;
     }
 
     @Override
@@ -183,8 +187,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
 
         getView().clearSearch();
 
-        mLoadAction = contentService.getSearchObserve(searchText,
-                mUploadDateOptions | mDurationOptions | mTypeOptions | mFeatureOptions | mSortingOptions)
+        mLoadAction = contentService.getSearchObserve(searchText, activeFilters())
                 .subscribe(
                         mediaGroups -> {
                             Log.d(TAG, "Receiving results for '%s'", searchText);
@@ -303,12 +306,12 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         }
     }
 
-    public void onSearchSettingsClicked() {
+    public void onSearchSettingsClicked(boolean allowReset) {
         if (getView() == null) {
             return;
         }
 
-        showSettingsDialog();
+        showSettingsDialog(allowReset);
     }
 
     public void disposeActions() {
@@ -322,7 +325,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         mBrowseProcessor.dispose();
     }
 
-    private void showSettingsDialog() {
+    private void showSettingsDialog(boolean allowReset) {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
 
         appendFilterByDateCategory(settingsPresenter);
@@ -330,20 +333,74 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
         appendFilterByTypeCategory(settingsPresenter);
         appendFilterByFeatureCategory(settingsPresenter);
         appendSortByCategory(settingsPresenter);
+        if (allowReset) {
+            settingsPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.reset_search_filters), item -> {
+                boolean changed = activeFilters() != 0;
+                clearFilters();
+                settingsPresenter.closeDialog();
+                if (changed) loadSearchResult();
+            }));
+        }
 
         settingsPresenter.showDialog(getContext().getString(R.string.settings_search));
+    }
+
+    private static final int[][] DATE_FILTERS = {
+            {R.string.upload_date_any, 0},
+            {R.string.upload_date_last_hour, SearchOptions.UPLOAD_DATE_LAST_HOUR},
+            {R.string.upload_date_today, SearchOptions.UPLOAD_DATE_TODAY},
+            {R.string.upload_date_this_week, SearchOptions.UPLOAD_DATE_THIS_WEEK},
+            {R.string.upload_date_this_month, SearchOptions.UPLOAD_DATE_THIS_MONTH},
+            {R.string.upload_date_this_year, SearchOptions.UPLOAD_DATE_THIS_YEAR}
+    };
+    private static final int[][] DURATION_FILTERS = {
+            {R.string.video_duration_any, 0},
+            {R.string.video_duration_under_4, SearchOptions.DURATION_UNDER_4},
+            {R.string.video_duration_between_4_20, SearchOptions.DURATION_BETWEEN_4_20},
+            {R.string.video_duration_over_20, SearchOptions.DURATION_OVER_20}
+    };
+    private static final int[][] TYPE_FILTERS = {
+            {R.string.content_type_any, 0},
+            {R.string.content_type_video, SearchOptions.TYPE_VIDEO},
+            {R.string.content_type_channel, SearchOptions.TYPE_CHANNEL},
+            {R.string.content_type_playlist, SearchOptions.TYPE_PLAYLIST},
+            {R.string.content_type_movie, SearchOptions.TYPE_MOVIE}
+    };
+    private static final int[][] FEATURE_FILTERS = {
+            {R.string.video_feature_live, SearchOptions.FEATURE_LIVE},
+            {R.string.video_feature_4k, SearchOptions.FEATURE_4K},
+            {R.string.video_feature_hdr, SearchOptions.FEATURE_HDR}
+    };
+    private static final int[][] SORT_FILTERS = {
+            {R.string.sort_by_relevance, 0},
+            {R.string.sort_by_date, SearchOptions.SORT_BY_UPLOAD_DATE},
+            {R.string.sort_by_views, SearchOptions.SORT_BY_VIEW_COUNT},
+            {R.string.sort_by_rating, SearchOptions.SORT_BY_RATING}
+    };
+
+    private int activeFilters() {
+        return mUploadDateOptions | mDurationOptions | mTypeOptions | mFeatureOptions | mSortingOptions;
+    }
+
+    public String getFilterSummary() {
+        int mask = activeFilters();
+        if (mask == 0) return "";
+        StringBuilder text = new StringBuilder();
+        for (int[][] group : new int[][][]{DATE_FILTERS, DURATION_FILTERS, TYPE_FILTERS, FEATURE_FILTERS, SORT_FILTERS}) {
+            for (int[] pair : group) {
+                if ((mask & pair[1]) != 0) {
+                    if (text.length() > 0) text.append(" · ");
+                    text.append(getContext().getString(pair[0]));
+                }
+            }
+        }
+        return text.toString();
     }
 
     private void appendFilterByDateCategory(AppDialogPresenter settingsPresenter) {
         List<OptionItem> options = new ArrayList<>();
 
-        for (int[] pair : new int[][] {
-                {R.string.upload_date_any, 0},
-                {R.string.upload_date_last_hour, SearchOptions.UPLOAD_DATE_LAST_HOUR},
-                {R.string.upload_date_today, SearchOptions.UPLOAD_DATE_TODAY},
-                {R.string.upload_date_this_week, SearchOptions.UPLOAD_DATE_THIS_WEEK},
-                {R.string.upload_date_this_month, SearchOptions.UPLOAD_DATE_THIS_MONTH},
-                {R.string.upload_date_this_year, SearchOptions.UPLOAD_DATE_THIS_YEAR}}) {
+        for (int[] pair : DATE_FILTERS) {
             options.add(UiOptionItem.from(getContext().getString(pair[0]),
                     optionItem -> {
                         mUploadDateOptions = pair[1];
@@ -358,11 +415,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     private void appendFilterByDurationCategory(AppDialogPresenter settingsPresenter) {
         List<OptionItem> options = new ArrayList<>();
 
-        for (int[] pair : new int[][] {
-                {R.string.video_duration_any, 0},
-                {R.string.video_duration_under_4, SearchOptions.DURATION_UNDER_4},
-                {R.string.video_duration_between_4_20, SearchOptions.DURATION_BETWEEN_4_20},
-                {R.string.video_duration_over_20, SearchOptions.DURATION_OVER_20}}) {
+        for (int[] pair : DURATION_FILTERS) {
             options.add(UiOptionItem.from(getContext().getString(pair[0]),
                     optionItem -> {
                         mDurationOptions = pair[1];
@@ -377,12 +430,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     private void appendFilterByTypeCategory(AppDialogPresenter settingsPresenter) {
         List<OptionItem> options = new ArrayList<>();
 
-        for (int[] pair : new int[][] {
-                {R.string.content_type_any, 0},
-                {R.string.content_type_video, SearchOptions.TYPE_VIDEO},
-                {R.string.content_type_channel, SearchOptions.TYPE_CHANNEL},
-                {R.string.content_type_playlist, SearchOptions.TYPE_PLAYLIST},
-                {R.string.content_type_movie, SearchOptions.TYPE_MOVIE}}) {
+        for (int[] pair : TYPE_FILTERS) {
             options.add(UiOptionItem.from(getContext().getString(pair[0]),
                     optionItem -> {
                         mTypeOptions = pair[1];
@@ -397,10 +445,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     private void appendFilterByFeatureCategory(AppDialogPresenter settingsPresenter) {
         List<OptionItem> options = new ArrayList<>();
 
-        for (int[] pair : new int[][] {
-                {R.string.video_feature_live, SearchOptions.FEATURE_LIVE},
-                {R.string.video_feature_4k, SearchOptions.FEATURE_4K},
-                {R.string.video_feature_hdr, SearchOptions.FEATURE_HDR}}) {
+        for (int[] pair : FEATURE_FILTERS) {
             options.add(UiOptionItem.from(getContext().getString(pair[0]),
                     optionItem -> {
                         mFeatureOptions = optionItem.isSelected() ? mFeatureOptions | pair[1] : mFeatureOptions & ~pair[1];
@@ -415,11 +460,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     private void appendSortByCategory(AppDialogPresenter settingsPresenter) {
         List<OptionItem> options = new ArrayList<>();
 
-        for (int[] pair : new int[][] {
-                {R.string.sort_by_relevance, 0},
-                {R.string.sort_by_date, SearchOptions.SORT_BY_UPLOAD_DATE},
-                {R.string.sort_by_views, SearchOptions.SORT_BY_VIEW_COUNT},
-                {R.string.sort_by_rating, SearchOptions.SORT_BY_RATING}}) {
+        for (int[] pair : SORT_FILTERS) {
             options.add(UiOptionItem.from(getContext().getString(pair[0]),
                     optionItem -> {
                         mSortingOptions = pair[1];
@@ -457,6 +498,7 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
             return;
         }
 
+        getView().onSearchFiltersChanged();
         String searchText = getView().getSearchText();
 
         if (searchText != null && !searchText.isEmpty()) {

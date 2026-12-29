@@ -337,7 +337,8 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
             mExtractedContext = (Context) Helpers.getField(this, "mStyledContext");
             // Note, don't use external manager (probable focus lost and visual bugs)
             mManager = new AppPreferenceManager(mExtractedContext);
-            mManager.hybridActions = hybridActions && !settingsPane;
+            // Filter buttons share the value-row layout, which has no action icon.
+            mManager.hybridActions = hybridActions && !settingsPane && !searchFilters;
             mManager.settingsPane = settingsPane || searchFilters;
 
             initPrefs();

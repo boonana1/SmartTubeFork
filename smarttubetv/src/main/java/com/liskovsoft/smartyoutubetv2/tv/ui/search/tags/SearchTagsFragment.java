@@ -129,6 +129,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
     @Override
     public void onResume() {
         super.onResume();
+        onSearchFiltersChanged();
 
         if (!mIsFragmentCreated) {
             mSearchPresenter.onViewResumed();
@@ -214,7 +215,10 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
 
     @Override
     public boolean onQueryTextChange(String newQuery) {
-        if (searchSkin != null) searchSkin.select(null);
+        if (searchSkin != null) {
+            searchSkin.select(null);
+            searchSkin.updateHint(newQuery);
+        }
         loadSearchTags(newQuery);
 
         // Commit on voice input.
@@ -295,7 +299,11 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
 
     @Override
     public void onSearchSettingsClicked() {
-        mSearchPresenter.onSearchSettingsClicked();
+        mSearchPresenter.onSearchSettingsClicked(hybridSearch);
+    }
+
+    @Override public void onSearchFiltersChanged() {
+        if (searchSkin != null) searchSkin.setFilters(mSearchPresenter.getFilterSummary());
     }
 
     private void checkScrollEnd(Video item) {
