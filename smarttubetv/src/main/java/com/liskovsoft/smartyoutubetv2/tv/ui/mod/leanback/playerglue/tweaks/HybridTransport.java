@@ -26,7 +26,11 @@ public final class HybridTransport {
     private final RelativeLayout bottom;
     private final RelativeLayout.LayoutParams original;
     private final TextView hint;
+    private final PlaybackTransportRowView bar;
     private final float density;
+    private final View divider;
+    private int opening;
+    private boolean visible;
 
     public static boolean enabled(Context context) {
         return android.os.Build.VERSION.SDK_INT >= 21 &&
@@ -36,7 +40,7 @@ public final class HybridTransport {
     @TargetApi(21)
     HybridTransport(PlaybackTransportRowPresenter.ViewHolder vh) {
         holder = vh;
-        PlaybackTransportRowView bar = vh.view.findViewById(R.id.transport_row);
+        bar = vh.view.findViewById(R.id.transport_row);
         density = bar.getResources().getDisplayMetrics().density;
         top = (RelativeLayout) vh.mControlsDock.getParent();
         bottom = (RelativeLayout) vh.mSecondaryControlsDock.getParent();
@@ -44,10 +48,15 @@ public final class HybridTransport {
         // A continuous scrim keeps the description legible above the floating controls.
         vh.view.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{0x00030811, 0x66030811, 0xca030a13, 0xee02060c}));
-        int start = bar.getPaddingLeft(), end = bar.getPaddingRight();
-        bar.setBackground(new InsetDrawable(HybridGlass.transport(density),
-                Math.max(0, start - dp(18)), 0, Math.max(0, end - dp(18)), 0));
-        bar.setPadding(start, dp(8), end, dp(9));
+        background(null);
+        divider = new View(bar.getContext());
+        divider.setBackgroundColor(0x40ffffff);
+        RelativeLayout.LayoutParams rule = new RelativeLayout.LayoutParams(Math.max(1, dp(1)), dp(19));
+        rule.addRule(RelativeLayout.END_OF, R.id.controls_dock);
+        rule.addRule(RelativeLayout.CENTER_VERTICAL);
+        rule.setMarginStart(dp(7));
+        divider.setVisibility(View.GONE);
+        top.addView(divider, rule);
         vh.mProgressBar.setProgressColor(Color.WHITE);
         vh.mProgressBar.setSecondaryProgressColor(0x88ffffff);
         style(vh.mAdditionalInfo);
@@ -63,6 +72,7 @@ public final class HybridTransport {
         // Measure the actual labels horizontally and give the hint the remainder.
         LinearLayout info = line(bar);
         hint.setMinHeight(dp(22));
+        info.setPadding(0, 0, 0, dp(4));
         info.addView(hint, new LinearLayout.LayoutParams(0, -2, 1));
         top.removeView(vh.mAdditionalInfo);
         LinearLayout details = line(bar);
@@ -92,6 +102,30 @@ public final class HybridTransport {
         bar.addView(timeline, index, new LinearLayout.LayoutParams(-1, -2));
         ((ViewGroup.MarginLayoutParams) top.getLayoutParams()).leftMargin = 0;
         ((ViewGroup.MarginLayoutParams) bottom.getLayoutParams()).leftMargin = 0;
+    }
+
+    @TargetApi(21)
+    private void background(android.graphics.Bitmap bitmap) {
+        int start = bar.getPaddingLeft(), end = bar.getPaddingRight();
+        bar.setBackground(new InsetDrawable(HybridGlass.transport(bar, bitmap),
+                Math.max(0, start - dp(18)), 0, Math.max(0, end - dp(18)), 0));
+        bar.setPadding(start, dp(8), end, dp(9));
+    }
+
+    void refreshHint() {
+        if (visible) bar.updateHint(bar.findFocus());
+    }
+
+    @TargetApi(21)
+    void onOverlay(boolean show) {
+        if (show) bar.updateHint(bar.findFocus());
+        if (visible == show) return;
+        visible = show;
+        int token = ++opening;
+        background(null);
+        if (show) HybridGlass.video(bar, false, image -> {
+            if (opening == token && bar.isAttachedToWindow()) background(image);
+        });
     }
 
     private static LinearLayout line(View parent) {
@@ -146,17 +180,16 @@ public final class HybridTransport {
             if (compact) {
                 params = new RelativeLayout.LayoutParams(-2, -2);
                 params.addRule(RelativeLayout.END_OF, R.id.controls_dock);
-                params.setMarginStart(main > 0 ? dp(12) : 0);
+                params.setMarginStart(main > 0 ? dp(16) : 0);
             }
             target.addView(dock, params);
         }
+        divider.setVisibility(compact && main > 0 ? View.VISIBLE : View.GONE);
         top.setVisibility(main > 0 || compact ? View.VISIBLE : View.GONE);
         bottom.setVisibility(extra > 0 && !compact ? View.VISIBLE : View.GONE);
         boolean tips = main + extra > 0 && PlayerData.instance(top.getContext()).isTooltipsEnabled();
         hint.setVisibility(tips ? View.VISIBLE : View.GONE);
-        View focused = holder.view.findFocus();
-        hint.setText(tips && focused != null && focused != holder.mProgressBar
-                ? focused.getContentDescription() : null);
+        bar.updateHint(bar.findFocus());
     }
 
     // IDs stay stable when the user removes actions from either adapter.

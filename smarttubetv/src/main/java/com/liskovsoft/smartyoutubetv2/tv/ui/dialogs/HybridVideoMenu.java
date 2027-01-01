@@ -27,6 +27,7 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridGlass;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridType;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.settings.HybridSettingRow;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.settings.HybridSettingsPanel;
 
 /** Keep the original preferences and back stack. Share the sheet across browse actions. */
@@ -85,16 +86,20 @@ final class HybridVideoMenu {
             root.setLayoutParams(lp);
             if (backdrop.glass == null) {
                 backdrop.glass = new HybridGlass.Sheet(backdropSource(root), 0.375f);
+                if (AppDialogPresenter.instance(root.getContext()).isFromPlayback()) {
+                    backdrop.glass.loadVideo(root);
+                }
             }
-            root.setBackground(backdrop.glass.background(root));
+            backdrop.glass.apply(root);
             root.setPadding(dp(10), dp(12), dp(10), dp(12));
         }
         View list = root.findViewById(R.id.list);
+        if (!(list instanceof RecyclerView)) list = root.findViewById(android.R.id.list);
         if (list != null) {
             list.setBackground(null);
-            if (settingsPane && list instanceof RecyclerView) {
+            if (list instanceof RecyclerView) {
                 styleRows((RecyclerView) list);
-                if (list instanceof androidx.leanback.widget.VerticalGridView) {
+                if (settingsPane && list instanceof androidx.leanback.widget.VerticalGridView) {
                     ((androidx.leanback.widget.VerticalGridView) list).setVerticalSpacing(0);
                 }
             }
@@ -199,15 +204,6 @@ final class HybridVideoMenu {
         return page != null && page.isShown() && page.getWindowVisibility() == View.VISIBLE ? page : null;
     }
 
-    void styleChoices(View root) {
-        View list = root.findViewById(android.R.id.list);
-        if (list == null) list = root.findViewById(R.id.list);
-        if (!(list instanceof RecyclerView)) return;
-        RecyclerView choices = (RecyclerView) list;
-        choices.setBackground(null);
-        styleRows(choices);
-    }
-
     private static void styleRows(RecyclerView choices) {
         for (int i = 0; i < choices.getChildCount(); i++) styleRow(choices.getChildAt(i));
         choices.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
@@ -224,7 +220,7 @@ final class HybridVideoMenu {
     private static void styleRow(View row) {
         TextView title = row.findViewById(android.R.id.title);
         if (title != null) {
-            if (row.findViewById(android.R.id.summary) != null) HybridSettingsPanel.styleRow(row);
+            if (row instanceof HybridSettingRow) HybridSettingsPanel.styleRow(row);
             title.setTextSize(15);
             bindLabel(row, title);
         }
@@ -245,6 +241,7 @@ final class HybridVideoMenu {
         StateListDrawable background = new StateListDrawable();
         background.addState(focus, active);
         row.setBackground(background);
+        if (android.os.Build.VERSION.SDK_INT >= 23) row.setForeground(null);
         View button = row.findViewById(R.id.button);
         View checkbox = row.findViewById(android.R.id.checkbox);
         TextView summary = row.findViewById(android.R.id.summary);

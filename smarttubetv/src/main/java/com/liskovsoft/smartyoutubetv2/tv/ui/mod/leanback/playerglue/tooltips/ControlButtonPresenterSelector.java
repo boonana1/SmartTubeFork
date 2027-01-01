@@ -14,6 +14,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tooltips;
 
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.HybridTransport;
+import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.HybridActions;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.PlaybackTransportRowView;
 import android.text.TextUtils;
 import android.graphics.drawable.GradientDrawable;
@@ -83,9 +84,11 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
         View mFocusableView;
         View indicator;
         boolean active;
+        boolean avatar;
 
         void tintIcon(boolean focused) {
-            if (focused) mIcon.setColorFilter(0xff101823);
+            if (avatar) mIcon.clearColorFilter();
+            else if (focused) mIcon.setColorFilter(0xff101823);
             else if (active) mIcon.setColorFilter(0xff87d3ff);
             else mIcon.clearColorFilter();
         }
@@ -156,15 +159,19 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
             Action action = (Action) item;
             ActionViewHolder vh = (ActionViewHolder) viewHolder;
 
-            vh.mIcon.setImageDrawable(action.getIcon());
+            int outline = vh.indicator != null ? HybridActions.icon(action) : 0;
+            if (outline != 0) vh.mIcon.setImageResource(outline);
+            else vh.mIcon.setImageDrawable(action.getIcon());
             if (vh.indicator != null) {
+                vh.mFocusableView.setTag(R.id.button, action.getId());
+                vh.avatar = outline == 0 && action instanceof PaddingAction;
                 vh.active = action instanceof TwoStateAction &&
                         ((TwoStateAction) action).getIndex() == TwoStateAction.INDEX_ON;
                 vh.indicator.setVisibility(vh.active ? View.VISIBLE : View.GONE);
                 vh.tintIcon(vh.mFocusableView.isFocused());
                 vh.mIcon.setPadding(0, 0, 0, 0);
             }
-            if (action instanceof PaddingAction) {
+            if (outline == 0 && action instanceof PaddingAction) {
                 int padding = ((PaddingAction) action).getPadding();
                 if (padding > 0) {
                     vh.mIcon.setPadding(padding, padding, padding, padding);
@@ -209,6 +216,7 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
             if (vh.mLabel != null) {
                 vh.mLabel.setText(null);
             }
+            if (vh.indicator != null) vh.mFocusableView.setTag(R.id.button, null);
             vh.mFocusableView.setContentDescription(null);
         }
 

@@ -54,7 +54,6 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
         if (!hybridMenu || android.os.Build.VERSION.SDK_INT < 21 || getView() == null
                 || getView().findViewById(R.id.settings_preference_fragment_container) == null) return null;
         HybridVideoMenu panel = new HybridVideoMenu(getView(), root, false);
-        panel.styleChoices(root);
         return panel::restore;
     }
 
@@ -367,7 +366,6 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
                 View parent = getParentFragment().getView();
                 if (parent != null && parent.findViewById(R.id.settings_preference_fragment_container) != null) {
                     sheet = new HybridVideoMenu(parent, view, videoDetails, settingsPane);
-                    if (searchFilters) sheet.styleChoices(view);
                 }
             }
         }

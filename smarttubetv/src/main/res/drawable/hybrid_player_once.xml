@@ -1,0 +1,8 @@
+<!-- Lucide-based outlines. See assets/hybrid/LUCIDE-LICENSE.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="20dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M17 3L20 6L17 9M20 6H6Q3 6 3 10M7 21L4 18L7 15M4 18H18Q21 18 21 14M11 11L13 9V15" />
+</vector>

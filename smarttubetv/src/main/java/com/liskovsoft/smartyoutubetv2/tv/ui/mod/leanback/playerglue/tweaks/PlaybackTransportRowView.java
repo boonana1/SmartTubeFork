@@ -57,7 +57,7 @@ public class PlaybackTransportRowView extends LinearLayout {
     public void updateHint(View focused) {
         if (actionHint != null && actionHint.getVisibility() == VISIBLE) {
             actionHint.setText(focused == null || focused.getId() == R.id.playback_progress
-                    ? null : focused.getContentDescription());
+                    ? null : HybridActions.hint(focused));
         }
     }
 

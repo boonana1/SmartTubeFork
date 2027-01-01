@@ -56,6 +56,9 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
                             viewHolder.getSubtitle().setTextColor(0xffe3e8ee);
                             HybridType.apply(viewHolder.getSubtitle(), 500);
                             viewHolder.getSubtitle().setTextSize(14);
+                            viewHolder.getSubtitle().setSingleLine(false);
+                            viewHolder.getSubtitle().setMaxLines(3);
+                            viewHolder.getSubtitle().setLineSpacing(0, 1.12f);
                         }
                         fixClippedTitle(viewHolder);
                         //fixOverlappedTitle(viewHolder);
@@ -106,6 +109,7 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
                 viewHolder.setTopEdgeFocusListener(MaxControlsVideoPlayerGlue.this);
                 viewHolder.setQualityInfo(mQualityInfo);
                 viewHolder.setDateVisibility(isControlsVisible());
+                if (viewHolder.hybrid != null) viewHolder.hybrid.onOverlay(isControlsVisible());
                 // Don't uncomment
                 // Reset to defaults
                 //viewHolder.setSeekPreviewTitle(null);
@@ -128,6 +132,8 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
 
         if (getTransportViewHolder() != null) {
             getTransportViewHolder().setDateVisibility(show);
+            HybridTransport hybrid = getTransportViewHolder().hybrid;
+            if (hybrid != null) hybrid.onOverlay(show);
         }
     }
 
@@ -137,6 +143,8 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
 
         if (getTransportViewHolder() != null) {
             getTransportViewHolder().setQualityInfo(info);
+            HybridTransport hybrid = getTransportViewHolder().hybrid;
+            if (hybrid != null) hybrid.refreshHint();
         }
     }
 
