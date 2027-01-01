@@ -16,6 +16,11 @@ public class ComplexImageCardView extends ImageCardView {
     private ComplexImageView mComplexImageView;
     private Handler mHandler;
     private boolean mIsCardTextAutoScrollEnabled;
+    private int mTextScrollDelay = 1_000;
+
+    public void setTextScrollDelay(int delayMs) {
+        mTextScrollDelay = delayMs;
+    }
     private boolean mIsBadgeEnabled;
 
     public ComplexImageCardView(Context context) {
@@ -54,19 +59,15 @@ public class ComplexImageCardView extends ImageCardView {
             return;
         }
 
+        if (view.getTag() instanceof Runnable) {
+            mHandler.removeCallbacks((Runnable) view.getTag());
+            view.setTag(null);
+        }
+        if (!enable || mTextScrollDelay > 1_000) ViewUtil.disableMarquee(view);
         if (enable) {
             Runnable enableMarquee = () -> ViewUtil.enableMarquee(view);
-
-            mHandler.postDelayed(enableMarquee, 1_000);
-
+            mHandler.postDelayed(enableMarquee, mTextScrollDelay);
             view.setTag(enableMarquee);
-        } else {
-            if (view.getTag() instanceof Runnable) {
-                mHandler.removeCallbacks((Runnable) view.getTag());
-                view.setTag(null);
-            }
-
-            ViewUtil.disableMarquee(view);
         }
     }
 

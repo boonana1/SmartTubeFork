@@ -158,7 +158,7 @@ final class HybridSettings extends Presenter {
         HybridSettingsPanel.styleRow(row);
         TextView text = row.findViewById(android.R.id.title);
         TextView selected = row.findViewById(android.R.id.summary);
-        text.setText(title);
+        text.setText(HybridSettingsPanel.title(c, title, value));
         if (checked != null) {
             selected.setVisibility(View.GONE);
             ViewGroup frame = row.findViewById(android.R.id.widget_frame);

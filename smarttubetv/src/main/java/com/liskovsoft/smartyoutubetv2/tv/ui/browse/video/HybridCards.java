@@ -165,6 +165,7 @@ public final class HybridCards extends VideoCardPresenter {
         info.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
         // Limit the reserved space without disabling the existing focus marquee.
         ComplexImageCardView videoCard = (ComplexImageCardView) card;
+        videoCard.setTextScrollDelay(2_000);
         if (owner != null) {
             videoCard.setTitleLinesNum(1);
             videoCard.setContentLinesNum(1);

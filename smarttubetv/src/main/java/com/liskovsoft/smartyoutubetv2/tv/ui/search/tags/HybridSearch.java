@@ -30,6 +30,7 @@ final class HybridSearch {
     private final HybridHome hero;
     private final TextView status;
     private final TextView editor;
+    private TextView error;
     private String filters = "";
     private Video selected;
     private Video shown;
@@ -48,6 +49,28 @@ final class HybridSearch {
         styleBar(root.findViewById(R.id.lb_search_bar));
         addBrand();
         root.getViewTreeObserver().addOnGlobalFocusChangeListener(focus);
+    }
+
+    void showError() {
+        if (error == null) {
+            error = new TextView(root.getContext());
+            error.setTextColor(0xffe6edf7);
+            error.setGravity(Gravity.CENTER);
+            error.setTextSize(17);
+            error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            HybridType.apply(error, 500);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER);
+            lp.setMarginStart(hero.dp(130));
+            lp.setMarginEnd(hero.dp(130));
+            lp.topMargin = hero.dp(24);
+            root.addView(error, lp);
+        }
+        error.setVisibility(View.VISIBLE);
+        error.setText(R.string.hybrid_search_load_error);
+    }
+
+    void hideError() {
+        if (error != null) error.setVisibility(View.GONE);
     }
 
     void setFilters(String summary) {

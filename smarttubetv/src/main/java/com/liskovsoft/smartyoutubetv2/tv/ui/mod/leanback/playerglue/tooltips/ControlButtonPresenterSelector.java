@@ -15,6 +15,11 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tooltips;
 
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.HybridTransport;
 import android.text.TextUtils;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.view.Gravity;
+import android.widget.FrameLayout;
+import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.TwoStateAction;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -75,12 +80,50 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
         ImageView mIcon;
         TextView mLabel;
         View mFocusableView;
+        View indicator;
+
+        @android.annotation.TargetApi(21)
+        private void styleHybrid(FrameLayout frame, ImageView button) {
+            float density = frame.getResources().getDisplayMetrics().density;
+            int size = Math.round(40 * density);
+            button.setLayoutParams(new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+            button.setBackground(null);
+            GradientDrawable focus = new GradientDrawable();
+            focus.setCornerRadius(11 * density);
+            focus.setColor(0xfffafbfc);
+            StateListDrawable states = new StateListDrawable();
+            states.addState(new int[]{android.R.attr.state_focused}, focus);
+            button.setImageDrawable(states);
+            int icon = Math.round(23 * density);
+            mIcon.setLayoutParams(new FrameLayout.LayoutParams(icon, icon, Gravity.CENTER));
+            frame.setMinimumHeight(Math.round(46 * density));
+            indicator = new View(frame.getContext());
+            GradientDrawable dot = new GradientDrawable();
+            dot.setShape(GradientDrawable.OVAL);
+            dot.setColor(0xff87d3ff);
+            indicator.setBackground(dot);
+            int diameter = Math.round(3 * density);
+            FrameLayout.LayoutParams mark = new FrameLayout.LayoutParams(diameter, diameter,
+                    Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            mark.bottomMargin = Math.round(4 * density);
+            frame.addView(indicator, mark);
+            button.setOnFocusChangeListener((v, focused) -> {
+                if (focused) mIcon.setColorFilter(0xff101823);
+                else mIcon.clearColorFilter();
+                if (mLabel != null) mLabel.setTextColor(focused ? 0xff101823 : 0xffffffff);
+                dot.setColor(focused ? 0xff19577c : 0xff87d3ff);
+            });
+        }
 
         public ActionViewHolder(View view) {
             super(view);
             mIcon = (ImageView) view.findViewById(R.id.icon);
             mLabel = (TextView) view.findViewById(R.id.label);
             mFocusableView = view.findViewById(R.id.button);
+            if (HybridTransport.enabled(view.getContext()) && view instanceof FrameLayout &&
+                    mFocusableView instanceof ImageView) {
+                styleHybrid((FrameLayout) view, (ImageView) mFocusableView);
+            }
         }
     }
 
@@ -107,6 +150,11 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
             ActionViewHolder vh = (ActionViewHolder) viewHolder;
 
             vh.mIcon.setImageDrawable(action.getIcon());
+            if (vh.indicator != null) {
+                vh.indicator.setVisibility(action instanceof TwoStateAction &&
+                        ((TwoStateAction) action).getIndex() == TwoStateAction.INDEX_ON ? View.VISIBLE : View.GONE);
+                vh.mIcon.setPadding(0, 0, 0, 0);
+            }
             if (action instanceof PaddingAction) {
                 int padding = ((PaddingAction) action).getPadding();
                 if (padding > 0) {

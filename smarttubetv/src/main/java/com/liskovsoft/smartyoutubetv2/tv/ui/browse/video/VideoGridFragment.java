@@ -118,7 +118,11 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         }
 
         TextView heading = new TextView(view.getContext());
-        heading.setText(screenTitle);
+        String suffix = " - " + getString(R.string.header_playlists);
+        // Keep the stored section name and drawer label intact.
+        heading.setText(mode == PLAYLIST && getParentFragment() != null && screenTitle != null
+                && screenTitle.length() > suffix.length() && screenTitle.endsWith(suffix)
+                ? screenTitle.substring(0, screenTitle.length() - suffix.length()) : screenTitle);
         heading.setTextColor(android.graphics.Color.WHITE);
         heading.setTextSize(22);
         heading.setSingleLine();

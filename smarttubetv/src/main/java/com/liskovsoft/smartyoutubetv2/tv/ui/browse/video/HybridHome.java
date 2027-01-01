@@ -130,6 +130,14 @@ public final class HybridHome extends FrameLayout {
         return status;
     }
 
+    /** Mounted once, behind the channel artwork labels and above the backdrop. */
+    public void shadeChannelHeader() {
+        View fade = new View(getContext());
+        fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xb009121c, 0x8509121c, 0x0009121c}));
+        banner.addView(fade, 1, new LayoutParams(MATCH_PARENT, dp(79), Gravity.TOP));
+    }
+
     public void showChannel(String name, boolean collapse, boolean searchEnabled) {
         hasSearch = searchEnabled;
         ((LayoutParams) caption.getLayoutParams()).topMargin = dp(searchPage ? 112 : hasSearch ? 103 : 58);

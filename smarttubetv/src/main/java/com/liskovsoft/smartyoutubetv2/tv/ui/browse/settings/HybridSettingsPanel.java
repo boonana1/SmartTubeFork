@@ -1,6 +1,8 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse.settings;
 
 import android.annotation.TargetApi;
+import android.content.Context;
+import com.liskovsoft.smartyoutubetv2.tv.R;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
@@ -58,6 +60,16 @@ public final class HybridSettingsPanel {
         title.setTextSize(21);
         title.setTextColor(Color.WHITE);
         HybridType.apply(title, 700);
+    }
+
+    // Only trim the generated language/country suffix when a separate value is displayed.
+    public static CharSequence title(Context context, CharSequence text, CharSequence value) {
+        if (TextUtils.isEmpty(value) || TextUtils.equals(value, "›")) return text;
+        for (int id : new int[]{R.string.dialog_select_language, R.string.dialog_select_country}) {
+            String name = context.getString(id);
+            if (TextUtils.equals(text, name + " (" + value + ")")) return name;
+        }
+        return text;
     }
 
     public static void styleRow(View row) {

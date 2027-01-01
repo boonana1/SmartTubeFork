@@ -124,7 +124,9 @@ final class HybridPlaylist extends FrameLayout {
             }
             button("•••", () -> presenter.onVideoItemLongClicked(current));
             info.addView(actions);
-            actions.setVisibility(GONE);
+            // The first selection can arrive while the grid is laying out its siblings.
+            // Reserve the action row on that first measure, without exposing inactive buttons.
+            actions.setVisibility(INVISIBLE);
         }
         info.addView(previews);
         info.setPadding(dp(context, 6), dp(context, library ? 160 : 165), dp(context, 6), 0);
@@ -150,6 +152,11 @@ final class HybridPlaylist extends FrameLayout {
         actions.addView(action, lp);
     }
 
+    private final Runnable reflow = () -> {
+        // RecyclerView may have suppressed a requestLayout during its selection callback.
+        requestLayout();
+    };
+
     void select(Video video) {
         cancel();
         current = video;
@@ -159,7 +166,9 @@ final class HybridPlaylist extends FrameLayout {
         time.setText(null);
         progress.setVisibility(GONE);
         if (!library) {
-            actions.setVisibility(video != null && video.videoId != null ? VISIBLE : GONE);
+            boolean show = video != null && video.videoId != null;
+            if (show && actions.getVisibility() != VISIBLE) post(reflow);
+            actions.setVisibility(show ? VISIBLE : INVISIBLE);
             if (video != null && video.videoId != null) {
                 VideoStateService.State state = VideoStateService.instance(getContext()).getByVideoId(video.videoId);
                 long pos = state != null ? state.positionMs : video.getPositionMs();
@@ -225,6 +234,7 @@ final class HybridPlaylist extends FrameLayout {
     }
 
     void cancel() {
+        removeCallbacks(reflow);
         removeCallbacks(load);
         if (request != null) request.dispose();
         request = null;
@@ -320,18 +330,34 @@ final class HybridPlaylist extends FrameLayout {
                 cover.setMute(settings.getCardPreviewType() == MainUIData.CARD_PREVIEW_MUTED);
             }
             coverRequest(getContext(), video).into(thumb);
+            resetScrolling(isFocused());
             style();
         }
 
+        private final Runnable scroll = this::startScrolling;
+
+        private void startScrolling() {
+            if (!isFocused()) return;
+            if (name instanceof MarqueeTextViewCompat) name.setSelected(true);
+            if (meta instanceof MarqueeTextViewCompat) meta.setSelected(true);
+        }
+
+        private void resetScrolling(boolean focused) {
+            removeCallbacks(scroll);
+            name.setSelected(false);
+            meta.setSelected(false);
+            if (focused && settings.isCardTextAutoScrollEnabled()) postDelayed(scroll, 2_000);
+        }
+
         @Override protected void onDetachedFromWindow() {
+            resetScrolling(false);
             cover.stopPlayback(true);
             super.onDetachedFromWindow();
         }
 
         @Override protected void onFocusChanged(boolean focused, int direction, android.graphics.Rect previous) {
             super.onFocusChanged(focused, direction, previous);
-            name.setSelected(focused);
-            meta.setSelected(focused);
+            resetScrolling(focused);
             if (focused && settings.getCardPreviewType() != MainUIData.CARD_PREVIEW_DISABLED) cover.startPlayback();
             else cover.stopPlayback(true);
             style();

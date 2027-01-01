@@ -224,6 +224,7 @@ final class HybridVideoMenu {
     }
 
     private static void bindLabel(View row, TextView label) {
+        boolean block = TextUtils.equals(label.getText(), row.getContext().getText(R.string.dialog_block_channel));
         int[] focus = {android.R.attr.state_focused};
 
         GradientDrawable active = new GradientDrawable();
@@ -236,7 +237,7 @@ final class HybridVideoMenu {
         View checkbox = row.findViewById(android.R.id.checkbox);
         TextView summary = row.findViewById(android.R.id.summary);
         View.OnFocusChangeListener focusStyle = (v, focused) -> {
-            int color = focused ? 0xff11151b : Color.WHITE;
+            int color = block ? (focused ? 0xff862819 : 0xffffb6ac) : (focused ? 0xff11151b : Color.WHITE);
             label.setTextColor(color);
             HybridType.apply(label, focused && summary == null ? 700 : 500);
             if (summary != null) summary.setTextColor(focused ? 0xff374353 : 0xffa4c6ea);
@@ -255,7 +256,15 @@ final class HybridVideoMenu {
         TextView label = row.findViewById(android.R.id.title);
         bindLabel(row, label);
         ImageView icon = row.findViewById(android.R.id.icon);
-        icon.setImageTintList(actionColors());
+        boolean block = TextUtils.equals(label.getText(), row.getContext().getText(R.string.dialog_block_channel));
+        icon.setImageTintList(block ? new ColorStateList(
+                new int[][]{{android.R.attr.state_focused}, new int[0]}, new int[]{0xff862819, 0xffffb6ac})
+                : actionColors());
+        if (row.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) row.getLayoutParams();
+            lp.topMargin = lp.bottomMargin = block ? Math.round(6 * row.getResources().getDisplayMetrics().density) : 0;
+            row.setLayoutParams(lp);
+        }
         icon.setImageResource(iconFor(row.getContext(), label.getText()));
         icon.setVisibility(View.VISIBLE);
     }

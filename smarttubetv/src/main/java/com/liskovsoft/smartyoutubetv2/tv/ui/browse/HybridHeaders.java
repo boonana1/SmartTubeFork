@@ -192,7 +192,21 @@ public final class HybridHeaders extends ExtendedHeadersSupportFragment {
         }
 
         private static void styleLabel(TextView label, boolean focused) {
-            label.setSelected(focused);
+            Object pending = label.getTag(R.id.header_icon);
+            if (pending instanceof Runnable) label.removeCallbacks((Runnable) pending);
+            label.setSelected(false);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            if (focused && com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData
+                    .instance(label.getContext()).isCardTextAutoScrollEnabled()) {
+                Runnable scroll = () -> {
+                    if (label.isShown() && ((View) label.getParent()).hasFocus()) {
+                        label.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE);
+                        label.setSelected(true);
+                    }
+                };
+                label.setTag(R.id.header_icon, scroll);
+                label.postDelayed(scroll, 2_000);
+            }
             label.setTextColor(focused ? 0xff101318 : Color.WHITE);
             HybridType.apply(label, focused ? 700 : 500);
         }

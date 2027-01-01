@@ -30,6 +30,43 @@ class ControlBar extends LinearLayout {
     }
 
     private int mChildMarginFromCenter;
+    private boolean[] mGroupBreaks;
+    private final android.graphics.Paint mDivider = new android.graphics.Paint();
+
+    void setGroupBreaks(boolean[] breaks) {
+        mGroupBreaks = breaks;
+        mDivider.setColor(0x40ffffff);
+        requestLayout();
+    }
+
+    @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
+        super.dispatchDraw(canvas);
+        if (mGroupBreaks == null) return;
+        float density = getResources().getDisplayMetrics().density;
+        for (int i = 1; i < Math.min(getChildCount(), mGroupBreaks.length); i++) {
+            if (!mGroupBreaks[i]) continue;
+            int x = (getChildAt(i).getLeft() + getChildAt(i - 1).getRight()) / 2;
+            canvas.drawRect(x, getHeight() * .28f, x + density, getHeight() * .72f, mDivider);
+        }
+    }
+
+    private void measureGroups(int spec) {
+        int count = getChildCount();
+        if (count == 0) return;
+        float density = getResources().getDisplayMetrics().density;
+        int available = MeasureSpec.getMode(spec) == MeasureSpec.UNSPECIFIED
+                ? Math.round(62 * density * count) : MeasureSpec.getSize(spec);
+        int gaps = 0;
+        for (boolean split : mGroupBreaks) if (split) gaps++;
+        int space = Math.min(Math.round(12 * density),
+                Math.max(0, available - count * Math.round(42 * density)) / Math.max(1, gaps));
+        int width = Math.min(Math.round(50 * density), (available - gaps * space) / count);
+        for (int i = 0; i < count; i++) {
+            LayoutParams params = (LayoutParams) getChildAt(i).getLayoutParams();
+            params.width = width;
+            params.setMarginStart(i < mGroupBreaks.length && mGroupBreaks[i] ? space : 0);
+        }
+    }
     private OnChildFocusedListener mOnChildFocusedListener;
     // Can't set to static. Because we have two control bars.
     private int mLastFocusIndex = -1;
@@ -127,7 +164,9 @@ class ControlBar extends LinearLayout {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (mGroupBreaks != null) measureGroups(widthMeasureSpec);
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+        if (mGroupBreaks != null) return;
         if (mChildMarginFromCenter <= 0) {
             return;
         }

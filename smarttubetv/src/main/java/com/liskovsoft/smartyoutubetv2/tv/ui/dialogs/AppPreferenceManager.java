@@ -57,6 +57,10 @@ public class AppPreferenceManager {
         Preference pref = buildPreference(category);
         if (settingsPane && pref != null) {
             pref.setLayoutResource(R.layout.hybrid_setting);
+            if (pref instanceof ListPreference) {
+                pref.setTitle(com.liskovsoft.smartyoutubetv2.tv.ui.browse.settings.HybridSettingsPanel
+                        .title(mContext, pref.getTitle(), pref.getSummary()));
+            }
             if (pref instanceof CheckBoxPreference) {
                 pref.setWidgetLayoutResource(R.layout.hybrid_setting_check);
             } else if (!(pref instanceof ListPreference)) {

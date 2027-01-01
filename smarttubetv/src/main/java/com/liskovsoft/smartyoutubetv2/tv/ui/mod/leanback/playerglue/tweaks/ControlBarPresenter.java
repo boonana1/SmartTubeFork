@@ -158,8 +158,18 @@ class ControlBarPresenter extends Presenter {
                     position++) {
                 bindControlToAction(position, adapter, presenter);
             }
-            mControlBar.setChildMarginFromCenter(
-                    getChildMarginFromCenter(mControlBar.getContext(), adapterSize));
+            if (HybridTransport.enabled(mControlBar.getContext())) {
+                boolean[] breaks = new boolean[adapterSize];
+                int previous = -1;
+                for (int i = 0; i < adapterSize; i++) {
+                    int group = HybridTransport.group(((Action) adapter.get(i)).getId());
+                    breaks[i] = i > 0 && group != previous;
+                    previous = group;
+                }
+                mControlBar.setGroupBreaks(breaks);
+            } else {
+                mControlBar.setChildMarginFromCenter(getChildMarginFromCenter(mControlBar.getContext(), adapterSize));
+            }
         }
 
         void bindControlToAction(int position, Presenter presenter) {

@@ -139,7 +139,14 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
     }
 
     @Override
+    public void onSearchLoadError(String query) {
+        if (searchSkin != null && mSearchGroupAdapters.isEmpty() &&
+                android.text.TextUtils.equals(query, getSearchText())) searchSkin.showError();
+    }
+
+    @Override
     public void updateSearch(VideoGroup group) {
+        if (searchSkin != null) searchSkin.hideError();
         if (isComputingLayout(group)) {
             return;
         }
@@ -153,7 +160,10 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
 
     @Override
     public void clearSearch() {
-        if (searchSkin != null) searchSkin.select(null);
+        if (searchSkin != null) {
+            searchSkin.select(null);
+            searchSkin.hideError();
+        }
         mSearchQuery = null;
 
         for (VideoGroupObjectAdapter adapter : mSearchGroupAdapters.values()) {
@@ -217,6 +227,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
     public boolean onQueryTextChange(String newQuery) {
         if (searchSkin != null) {
             searchSkin.select(null);
+            searchSkin.hideError();
             searchSkin.updateHint(newQuery);
         }
         loadSearchTags(newQuery);

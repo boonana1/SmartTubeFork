@@ -8,6 +8,7 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
 
@@ -38,9 +39,8 @@ public final class HybridTransport {
         bottom = (RelativeLayout) vh.mSecondaryControlsDock.getParent();
         original = (RelativeLayout.LayoutParams) vh.mSecondaryControlsDock.getLayoutParams();
         GradientDrawable panel = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xde203044, 0xee0b1421});
-        panel.setCornerRadius(dp(21));
-        panel.setStroke(dp(1), 0x43ffffff);
+                new int[]{0x80121e2e, 0xc407101d});
+        panel.setCornerRadius(dp(17));
         int start = bar.getPaddingLeft(), end = bar.getPaddingRight();
         bar.setBackground(new InsetDrawable(panel, Math.max(0, start - dp(18)), 0,
                 Math.max(0, end - dp(18)), 0));
@@ -52,22 +52,32 @@ public final class HybridTransport {
         hint = new TextView(bar.getContext());
         hint.setTextColor(Color.WHITE);
         hint.setTextSize(13);
-        hint.setGravity(Gravity.CENTER);
-        hint.setSingleLine();
+        hint.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        hint.setMaxLines(2);
         hint.setEllipsize(TextUtils.TruncateAt.END);
         HybridType.apply(hint, 600);
-        RelativeLayout.LayoutParams lp = new RelativeLayout.LayoutParams(-2, -2);
-        lp.addRule(RelativeLayout.CENTER_VERTICAL);
-        lp.addRule(RelativeLayout.END_OF, R.id.controls_dock);
-        lp.addRule(RelativeLayout.START_OF, R.id.additional_info);
-        lp.setMarginStart(dp(6));
-        lp.setMarginEnd(dp(6));
-        top.addView(hint, lp);
-        if (PlayerData.instance(bar.getContext()).isTooltipsEnabled()) bar.actionHint = hint;
+        // A non-focusable line keeps the hint out of the adapters, even with 16 primary buttons.
+        LinearLayout info = new LinearLayout(bar.getContext());
+        boolean tips = PlayerData.instance(bar.getContext()).isTooltipsEnabled();
+        hint.setVisibility(tips ? View.INVISIBLE : View.GONE);
+        hint.setMinHeight(dp(22));
+        info.addView(hint, new LinearLayout.LayoutParams(0, -2, 1));
+        top.removeView(vh.mAdditionalInfo);
+        info.addView(vh.mAdditionalInfo, new LinearLayout.LayoutParams(-2, -2));
+        info.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        bar.addView(info, bar.indexOfChild(top), new LinearLayout.LayoutParams(-1, -2));
+        if (tips) bar.actionHint = hint;
+        original.addRule(RelativeLayout.START_OF, R.id.time_info);
+        original.setMarginEnd(dp(6));
+        ((ViewGroup.MarginLayoutParams) top.getLayoutParams()).leftMargin = 0;
+        ((ViewGroup.MarginLayoutParams) bottom.getLayoutParams()).leftMargin = 0;
     }
 
     void showLabel(CharSequence text) {
-        if (PlayerData.instance(top.getContext()).isTooltipsEnabled()) hint.setText(text);
+        if (hint.getVisibility() != View.GONE) {
+            hint.setText(text);
+            hint.setVisibility(View.VISIBLE);
+        }
     }
 
     private int dp(int value) {
@@ -87,7 +97,7 @@ public final class HybridTransport {
 
     void arrange(int main, int extra) {
         int width = top.getResources().getDisplayMetrics().widthPixels - dp(115);
-        boolean compact = extra > 0 && main + extra <= 8 && dp(58 * (main + extra) + 200) <= width;
+        boolean compact = extra > 0 && main + extra <= 8 && dp(62 * (main + extra)) <= width;
         ViewGroup dock = holder.mSecondaryControlsDock;
         RelativeLayout target = compact ? top : bottom;
         if (dock.getParent() != target) {
@@ -96,26 +106,26 @@ public final class HybridTransport {
             if (compact) {
                 params = new RelativeLayout.LayoutParams(-2, -2);
                 params.addRule(RelativeLayout.END_OF, R.id.controls_dock);
-                params.setMarginStart(dp(8));
+                params.setMarginStart(main > 0 ? dp(12) : 0);
             }
             target.addView(dock, params);
-            RelativeLayout.LayoutParams lp = (RelativeLayout.LayoutParams) hint.getLayoutParams();
-            lp.addRule(RelativeLayout.END_OF, compact ? R.id.secondary_controls_dock : R.id.controls_dock);
-            hint.setLayoutParams(lp);
         }
-        // Keep the time indicators in their own row even when all actions fit above.
         bottom.setMinimumHeight(dp(compact ? 24 : 0));
-        int available = Math.max(dp(48), width - dp(165));
-        int gap = Math.max(0, available - Math.min(available, dp(55 * (compact ? main + extra : main))) - dp(22));
-        RelativeLayout.LayoutParams hintParams = (RelativeLayout.LayoutParams) hint.getLayoutParams();
-        hintParams.removeRule(RelativeLayout.START_OF);
-        hintParams.width = gap;
-        hint.setLayoutParams(hintParams);
-        fit(holder.mControlsVh.mControlBar, main, available);
-        fit(holder.mSecondaryControlsVh.mControlBar, extra, available);
+        if (main + extra == 0) hint.setText(null);
     }
 
-    private void fit(ControlBar controls, int count, int available) {
-        if (count > 0) controls.setChildMarginFromCenter(Math.min(dp(55), available / count));
+    // IDs stay stable when the user removes actions from either adapter.
+    static int group(long id) {
+        if (id == R.id.action_repeat || id == R.id.action_video_speed || id == R.id.action_pip ||
+                id == R.id.action_screen_dimming || id == R.id.action_chat || id == R.id.action_search) return 1;
+        if (id == R.id.action_share || id == R.id.action_seek_interval) return 2;
+        if (id == R.id.action_video_zoom || id == R.id.action_rotate || id == R.id.action_flip ||
+                id == R.id.action_sound_off || id == R.id.action_afr) return 3;
+        if (id == R.id.lb_control_high_quality || id == R.id.action_channel) return 4;
+        if (id == R.id.action_thumbs_up || id == R.id.action_thumbs_down) return 5;
+        if (id == R.id.lb_control_closed_captioning || id == R.id.action_playlist_add || id == R.id.action_subscribe) return 6;
+        if (id == R.id.action_info || id == R.id.action_playback_queue) return 7;
+        if (id == R.id.action_content_block || id == R.id.action_video_stats) return 8;
+        return 0;
     }
 }

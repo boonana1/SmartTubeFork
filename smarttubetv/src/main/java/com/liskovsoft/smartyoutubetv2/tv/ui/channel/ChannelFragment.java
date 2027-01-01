@@ -109,6 +109,7 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
             lp.width = Math.min(getResources().getDisplayMetrics().widthPixels - panorama.dp(100), panorama.dp(600));
             panorama.addView(searchHolder.view, lp);
         }
+        panorama.shadeChannelHeader();
         panorama.showChannel(channelHeader.getChannelTitle(), false, search != null);
         HybridDetailRail.attach(root, panorama);
         return root;
