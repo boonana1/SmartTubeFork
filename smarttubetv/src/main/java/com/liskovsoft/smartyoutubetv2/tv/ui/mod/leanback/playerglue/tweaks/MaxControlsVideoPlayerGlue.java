@@ -51,7 +51,9 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
 
                         if (HybridTransport.enabled(viewHolder.view.getContext())) {
                             HybridType.apply(viewHolder.getTitle(), 700);
-                            viewHolder.getTitle().setTextSize(25);
+                            viewHolder.getTitle().setTextSize(28);
+                            viewHolder.getTitle().setShadowLayer(7f, 0, 2f, 0x99000000);
+                            viewHolder.getSubtitle().setTextColor(0xffe3e8ee);
                             HybridType.apply(viewHolder.getSubtitle(), 500);
                             viewHolder.getSubtitle().setTextSize(14);
                         }

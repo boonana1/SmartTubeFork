@@ -84,6 +84,7 @@ class ControlBarPresenter extends Presenter {
         SparseArray<Presenter.ViewHolder> mViewHolders =
                 new SparseArray<Presenter.ViewHolder>();
         ObjectAdapter.DataObserver mDataObserver;
+        Runnable onControlsChanged;
 
         /**
          * Constructor for the ViewHolder.
@@ -119,6 +120,7 @@ class ControlBarPresenter extends Presenter {
                 public void onChanged() {
                     if (mAdapter == getDisplayedAdapter()) {
                         showControls(mPresenter);
+                        if (onControlsChanged != null) onControlsChanged.run();
                     }
                 }
                 @Override

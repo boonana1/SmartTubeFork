@@ -17,29 +17,53 @@ public final class HybridGlass {
     private HybridGlass() {}
 
     public static Drawable panel(View source, boolean fromEnd, float fraction, float density) {
-        Bitmap image = snapshot(source, fromEnd, fraction);
-        int[] colors;
+        return surface(source == null ? null : source.getResources(), snapshot(source, fromEnd, fraction), density);
+    }
+
+    /** Keep one backdrop for the whole dialog stack, with independent drawable bounds per sheet. */
+    public static final class Sheet {
+        private final Bitmap image;
+
+        public Sheet(View source, float fraction) {
+            image = snapshot(source, true, fraction);
+        }
+
+        public Drawable background(View target) {
+            return surface(target.getResources(), image, target.getResources().getDisplayMetrics().density);
+        }
+    }
+
+    private static GradientDrawable tint(float density, int radius, int[] colors) {
+        GradientDrawable layer = new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors);
+        layer.setCornerRadius(radius * density);
+        layer.setStroke(Math.max(1, Math.round(density * 0.6f)), 0x4dffffff);
+        return layer;
+    }
+
+    /** Video may be in a separate SurfaceView. Never sample or freeze a video frame. */
+    public static Drawable transport(float density) {
+        return tint(density, 17, new int[]{0x84243548, 0x730d1928, 0x90132234});
+    }
+
+    private static Drawable surface(android.content.res.Resources resources, Bitmap image, float density) {
+        // The same subtle highlight remains visible even over black video and empty grids.
+        GradientDrawable wash = tint(density, 15, new int[]{0xa337506b, 0x90122133, 0xaa182b40});
+        Drawable base;
         if (image == null) {
-            colors = new int[]{0xf1243343, 0xf719232e};
-        } else if (fromEnd) {
-            colors = new int[]{0xb0172433, 0x9c101b29, 0xb3111c29};
+            GradientDrawable fallback = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{0xe7233449, 0xf0091321, 0xe8203146});
+            fallback.setCornerRadius(15 * density);
+            base = fallback;
         } else {
-            // Keep the text readable while allowing adjacent thumbnail colors through.
-            colors = new int[]{0x8c172433, 0x78101b29, 0x89111c29};
-        }
-        GradientDrawable tint = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, colors);
-        tint.setCornerRadius(15 * density);
-        tint.setStroke(Math.max(1, Math.round(density * 0.6f)), 0x66ffffff);
-        if (image == null) return tint;
-        RoundedBitmapDrawable blur = RoundedBitmapDrawableFactory.create(source.getResources(), image);
-        blur.setCornerRadius(15 * density);
-        blur.setFilterBitmap(true);
-        if (!fromEnd) {
+            RoundedBitmapDrawable blur = RoundedBitmapDrawableFactory.create(resources, image);
+            blur.setCornerRadius(15 * density);
+            blur.setFilterBitmap(true);
             android.graphics.ColorMatrix color = new android.graphics.ColorMatrix();
-            color.setSaturation(1.38f);
+            color.setSaturation(1.32f);
             blur.setColorFilter(new android.graphics.ColorMatrixColorFilter(color));
+            base = blur;
         }
-        return new LayerDrawable(new Drawable[]{blur, tint});
+        return new LayerDrawable(new Drawable[]{base, wash});
     }
 
     private static Bitmap snapshot(View source, boolean end, float fraction) {

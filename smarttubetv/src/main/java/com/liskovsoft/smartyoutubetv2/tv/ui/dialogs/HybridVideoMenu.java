@@ -16,6 +16,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelPresenter;
+import com.liskovsoft.smartyoutubetv2.tv.ui.channel.ChannelFragment;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.search.tags.SearchTagsFragment;
@@ -34,6 +37,7 @@ final class HybridVideoMenu {
     // Fragment transitions may attach the next sheet before destroying the previous one.
     // Keep the original dock state until the last sheet leaves.
     private static final class Backdrop {
+        HybridGlass.Sheet glass;
         final Drawable background;
         final Drawable dockBackground;
         final float elevation;
@@ -69,7 +73,6 @@ final class HybridVideoMenu {
         // Leanback delegates to its own outline provider whenever this dock has children.
         dock.setElevation(0f);
         dock.setBackground(null);
-        View source = backdropSource(root);
         // The native dock already occupies 360dp on a 960dp-wide TV.
         ViewGroup.MarginLayoutParams lp = root.getLayoutParams() instanceof ViewGroup.MarginLayoutParams
                 ? (ViewGroup.MarginLayoutParams) root.getLayoutParams()
@@ -80,7 +83,10 @@ final class HybridVideoMenu {
         } else {
             lp.setMargins(0, dp(14), dp(14), dp(14));
             root.setLayoutParams(lp);
-            root.setBackground(HybridGlass.panel(source, true, 0.375f, density));
+            if (backdrop.glass == null) {
+                backdrop.glass = new HybridGlass.Sheet(backdropSource(root), 0.375f);
+            }
+            root.setBackground(backdrop.glass.background(root));
             root.setPadding(dp(10), dp(12), dp(10), dp(12));
         }
         View list = root.findViewById(R.id.list);
@@ -176,15 +182,21 @@ final class HybridVideoMenu {
     }
 
     private static View backdropSource(View root) {
-        Object search = SearchPresenter.currentView();
-        if (search instanceof SearchTagsFragment) {
-            SearchTagsFragment fragment = (SearchTagsFragment) search;
-            View page = fragment.getView();
-            if (page != null && page.isShown() && page.getWindowVisibility() == View.VISIBLE) return page;
+        AppDialogPresenter dialog = AppDialogPresenter.instance(root.getContext());
+        // Do not sample a paused browse page behind a different activity.
+        if (dialog.isFromPlayback()) return null;
+        View page = null;
+        if (dialog.isFromChannel()) {
+            Object channel = ChannelPresenter.instance(root.getContext()).getView();
+            if (channel instanceof ChannelFragment) page = ((ChannelFragment) channel).getView();
+        } else if (dialog.isFromSearch()) {
+            Object search = SearchPresenter.currentView();
+            if (search instanceof SearchTagsFragment) page = ((SearchTagsFragment) search).getView();
+        } else {
+            Object browse = BrowsePresenter.instance(root.getContext()).getView();
+            if (browse instanceof BrowseFragment) page = ((BrowseFragment) browse).getView();
         }
-        Object browse = BrowsePresenter.instance(root.getContext()).getView();
-        View page = browse instanceof BrowseFragment ? ((BrowseFragment) browse).getView() : null;
-        return page != null && page.isShown() ? page.findViewById(R.id.browse_container_dock) : null;
+        return page != null && page.isShown() && page.getWindowVisibility() == View.VISIBLE ? page : null;
     }
 
     void styleChoices(View root) {

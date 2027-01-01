@@ -878,9 +878,6 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
         public void onControlSelected(Presenter.ViewHolder itemViewHolder, Object item,
                 ControlBarPresenter.BoundData data) {
             ViewHolder vh = ((BoundData) data).mRowViewHolder;
-            if (vh.hybrid != null && item instanceof Action) {
-                vh.hybrid.showLabel(((Action) item).getLabel1());
-            }
             if (vh.mSelectedViewHolder != itemViewHolder || vh.mSelectedItem != item) {
                 vh.mSelectedViewHolder = itemViewHolder;
                 vh.mSelectedItem = item;
@@ -1111,8 +1108,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
                 vh.mSecondaryBoundData);
 
         if (vh.hybrid != null) {
-            vh.hybrid.arrange(vh.mControlsVh.mControlBar.getChildCount(),
-                    vh.mSecondaryControlsVh.mControlBar.getChildCount());
+            vh.hybrid.arrange();
         }
         vh.setTotalTime(row.getDuration());
         vh.setCurrentPosition(row.getCurrentPosition());

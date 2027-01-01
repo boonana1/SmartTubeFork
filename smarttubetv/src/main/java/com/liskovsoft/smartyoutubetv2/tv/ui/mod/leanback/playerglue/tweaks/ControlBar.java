@@ -58,9 +58,9 @@ class ControlBar extends LinearLayout {
                 ? Math.round(62 * density * count) : MeasureSpec.getSize(spec);
         int gaps = 0;
         for (boolean split : mGroupBreaks) if (split) gaps++;
-        int space = Math.min(Math.round(12 * density),
+        int space = Math.min(Math.round(16 * density),
                 Math.max(0, available - count * Math.round(42 * density)) / Math.max(1, gaps));
-        int width = Math.min(Math.round(50 * density), (available - gaps * space) / count);
+        int width = Math.min(Math.round(43 * density), (available - gaps * space) / count);
         for (int i = 0; i < count; i++) {
             LayoutParams params = (LayoutParams) getChildAt(i).getLayoutParams();
             params.width = width;

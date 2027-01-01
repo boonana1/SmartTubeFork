@@ -51,7 +51,14 @@ public class PlaybackTransportRowView extends LinearLayout {
 
     @Override public void requestChildFocus(View child, View focused) {
         super.requestChildFocus(child, focused);
-        if (actionHint != null && child.getId() == R.id.playback_progress) actionHint.setText(null);
+        updateHint(focused);
+    }
+
+    public void updateHint(View focused) {
+        if (actionHint != null && actionHint.getVisibility() == VISIBLE) {
+            actionHint.setText(focused == null || focused.getId() == R.id.playback_progress
+                    ? null : focused.getContentDescription());
+        }
     }
 
     private OnUnhandledKeyListener mOnUnhandledKeyListener;
@@ -104,7 +111,7 @@ public class PlaybackTransportRowView extends LinearLayout {
                 for (index = index - 1; index >= 0; index--) {
                     View view = getChildAt(index);
                     if (view.hasFocusable()) {
-                        return view;
+                        return timelineTarget(view);
                     }
                 }
             } else if (direction == View.FOCUS_DOWN) {
@@ -112,7 +119,7 @@ public class PlaybackTransportRowView extends LinearLayout {
                 for (index = index + 1; index < getChildCount(); index++) {
                     View view = getChildAt(index);
                     if (view.hasFocusable()) {
-                        return view;
+                        return timelineTarget(view);
                     }
                 }
             } else if (direction == View.FOCUS_LEFT || direction == View.FOCUS_RIGHT) {
@@ -123,6 +130,13 @@ public class PlaybackTransportRowView extends LinearLayout {
             }
         }
         return super.focusSearch(focused, direction);
+    }
+
+    // The Hybrid timeline wraps the original focusable seek bar between time labels.
+    private View timelineTarget(View row) {
+        if (actionHint == null) return row;
+        View progress = row.findViewById(R.id.playback_progress);
+        return progress != null && progress.isFocusable() ? progress : row;
     }
 
     @Override

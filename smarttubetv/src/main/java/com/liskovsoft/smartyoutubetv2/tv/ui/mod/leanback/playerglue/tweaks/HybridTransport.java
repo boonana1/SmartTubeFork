@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks;
 
+import android.annotation.TargetApi;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -15,6 +16,7 @@ import android.widget.TextView;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridGlass;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridType;
 
 /** The two control adapters retain their order, click and long-click listeners. */
@@ -31,6 +33,7 @@ public final class HybridTransport {
                 MainUIData.instance(context).getColorScheme().browseThemeResId == R.style.App_Theme_AppleTv_Browse;
     }
 
+    @TargetApi(21)
     HybridTransport(PlaybackTransportRowPresenter.ViewHolder vh) {
         holder = vh;
         PlaybackTransportRowView bar = vh.view.findViewById(R.id.transport_row);
@@ -38,13 +41,13 @@ public final class HybridTransport {
         top = (RelativeLayout) vh.mControlsDock.getParent();
         bottom = (RelativeLayout) vh.mSecondaryControlsDock.getParent();
         original = (RelativeLayout.LayoutParams) vh.mSecondaryControlsDock.getLayoutParams();
-        GradientDrawable panel = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x80121e2e, 0xc407101d});
-        panel.setCornerRadius(dp(17));
+        // A continuous scrim keeps the description legible above the floating controls.
+        vh.view.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x00030811, 0x66030811, 0xca030a13, 0xee02060c}));
         int start = bar.getPaddingLeft(), end = bar.getPaddingRight();
-        bar.setBackground(new InsetDrawable(panel, Math.max(0, start - dp(18)), 0,
-                Math.max(0, end - dp(18)), 0));
-        bar.setPadding(start, dp(7), end, dp(7));
+        bar.setBackground(new InsetDrawable(HybridGlass.transport(density),
+                Math.max(0, start - dp(18)), 0, Math.max(0, end - dp(18)), 0));
+        bar.setPadding(start, dp(8), end, dp(9));
         vh.mProgressBar.setProgressColor(Color.WHITE);
         vh.mProgressBar.setSecondaryProgressColor(0x88ffffff);
         style(vh.mAdditionalInfo);
@@ -53,31 +56,66 @@ public final class HybridTransport {
         hint.setTextColor(Color.WHITE);
         hint.setTextSize(13);
         hint.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        hint.setMaxLines(2);
+        hint.setMaxLines(1);
         hint.setEllipsize(TextUtils.TruncateAt.END);
         HybridType.apply(hint, 600);
-        // A non-focusable line keeps the hint out of the adapters, even with 16 primary buttons.
-        LinearLayout info = new LinearLayout(bar.getContext());
-        boolean tips = PlayerData.instance(bar.getContext()).isTooltipsEnabled();
-        hint.setVisibility(tips ? View.INVISIBLE : View.GONE);
+        // End-aligned RelativeLayout children can consume the whole row under AT_MOST.
+        // Measure the actual labels horizontally and give the hint the remainder.
+        LinearLayout info = line(bar);
         hint.setMinHeight(dp(22));
         info.addView(hint, new LinearLayout.LayoutParams(0, -2, 1));
         top.removeView(vh.mAdditionalInfo);
+        LinearLayout details = line(bar);
+        move(vh.mQualityInfo, details, 0);
+        move(vh.mDateTime, details, 16);
+        vh.mAdditionalInfo.addView(details, new RelativeLayout.LayoutParams(-2, -2));
         info.addView(vh.mAdditionalInfo, new LinearLayout.LayoutParams(-2, -2));
         info.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         bar.addView(info, bar.indexOfChild(top), new LinearLayout.LayoutParams(-1, -2));
-        if (tips) bar.actionHint = hint;
-        original.addRule(RelativeLayout.START_OF, R.id.time_info);
-        original.setMarginEnd(dp(6));
+        bar.actionHint = hint;
+        vh.mControlsVh.onControlsChanged = this::arrange;
+        vh.mSecondaryControlsVh.onControlsChanged = this::arrange;
+
+        // Leave both control docks independent of clock, duration and remaining time.
+        bottom.removeView(vh.mTimeInfo);
+        LinearLayout timeline = line(bar);
+        int index = bar.indexOfChild(vh.mProgressBar);
+        int height = vh.mProgressBar.getLayoutParams().height;
+        bar.removeView(vh.mProgressBar);
+        move(vh.mCurrentTime, timeline, 0);
+        LinearLayout.LayoutParams track = new LinearLayout.LayoutParams(0, height, 1);
+        track.setMargins(dp(12), 0, dp(12), 0);
+        timeline.addView(vh.mProgressBar, track);
+        move(vh.mTotalTime, timeline, 0);
+        move(vh.mEndingTime, timeline, 14);
+        timeline.setMinimumHeight(dp(29));
+        bar.addView(timeline, index, new LinearLayout.LayoutParams(-1, -2));
         ((ViewGroup.MarginLayoutParams) top.getLayoutParams()).leftMargin = 0;
         ((ViewGroup.MarginLayoutParams) bottom.getLayoutParams()).leftMargin = 0;
     }
 
-    void showLabel(CharSequence text) {
-        if (hint.getVisibility() != View.GONE) {
-            hint.setText(text);
-            hint.setVisibility(View.VISIBLE);
-        }
+    private static LinearLayout line(View parent) {
+        LinearLayout row = new LinearLayout(parent.getContext());
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        return row;
+    }
+
+    @TargetApi(21)
+    private void move(TextView field, LinearLayout row, int gap) {
+        ((ViewGroup) field.getParent()).removeView(field);
+        field.setTextSize(13);
+        field.setFontFeatureSettings("tnum");
+        // Preserve room for both the focused action and the track at large text scales.
+        int screen = field.getResources().getDisplayMetrics().widthPixels;
+        float limit = field == holder.mQualityInfo ? .37f :
+                field == holder.mDateTime || field == holder.mEndingTime ? .28f : .16f;
+        field.setMaxWidth(Math.round(screen * limit));
+        field.setMaxLines(1);
+        field.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.setMarginStart(dp(gap));
+        row.addView(field, lp);
     }
 
     private int dp(int value) {
@@ -95,7 +133,9 @@ public final class HybridTransport {
         }
     }
 
-    void arrange(int main, int extra) {
+    void arrange() {
+        int main = holder.mControlsVh.mControlBar.getChildCount();
+        int extra = holder.mSecondaryControlsVh.mControlBar.getChildCount();
         int width = top.getResources().getDisplayMetrics().widthPixels - dp(115);
         boolean compact = extra > 0 && main + extra <= 8 && dp(62 * (main + extra)) <= width;
         ViewGroup dock = holder.mSecondaryControlsDock;
@@ -110,8 +150,13 @@ public final class HybridTransport {
             }
             target.addView(dock, params);
         }
-        bottom.setMinimumHeight(dp(compact ? 24 : 0));
-        if (main + extra == 0) hint.setText(null);
+        top.setVisibility(main > 0 || compact ? View.VISIBLE : View.GONE);
+        bottom.setVisibility(extra > 0 && !compact ? View.VISIBLE : View.GONE);
+        boolean tips = main + extra > 0 && PlayerData.instance(top.getContext()).isTooltipsEnabled();
+        hint.setVisibility(tips ? View.VISIBLE : View.GONE);
+        View focused = holder.view.findFocus();
+        hint.setText(tips && focused != null && focused != holder.mProgressBar
+                ? focused.getContentDescription() : null);
     }
 
     // IDs stay stable when the user removes actions from either adapter.

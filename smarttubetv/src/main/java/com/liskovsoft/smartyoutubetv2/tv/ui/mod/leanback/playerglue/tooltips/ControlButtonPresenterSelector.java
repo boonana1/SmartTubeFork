@@ -14,6 +14,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tooltips;
 
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.HybridTransport;
+import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks.PlaybackTransportRowView;
 import android.text.TextUtils;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
@@ -81,6 +82,13 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
         TextView mLabel;
         View mFocusableView;
         View indicator;
+        boolean active;
+
+        void tintIcon(boolean focused) {
+            if (focused) mIcon.setColorFilter(0xff101823);
+            else if (active) mIcon.setColorFilter(0xff87d3ff);
+            else mIcon.clearColorFilter();
+        }
 
         @android.annotation.TargetApi(21)
         private void styleHybrid(FrameLayout frame, ImageView button) {
@@ -94,7 +102,7 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
             StateListDrawable states = new StateListDrawable();
             states.addState(new int[]{android.R.attr.state_focused}, focus);
             button.setImageDrawable(states);
-            int icon = Math.round(23 * density);
+            int icon = Math.round(20 * density);
             mIcon.setLayoutParams(new FrameLayout.LayoutParams(icon, icon, Gravity.CENTER));
             frame.setMinimumHeight(Math.round(46 * density));
             indicator = new View(frame.getContext());
@@ -108,8 +116,7 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
             mark.bottomMargin = Math.round(4 * density);
             frame.addView(indicator, mark);
             button.setOnFocusChangeListener((v, focused) -> {
-                if (focused) mIcon.setColorFilter(0xff101823);
-                else mIcon.clearColorFilter();
+                tintIcon(focused);
                 if (mLabel != null) mLabel.setTextColor(focused ? 0xff101823 : 0xffffffff);
                 dot.setColor(focused ? 0xff19577c : 0xff87d3ff);
             });
@@ -151,8 +158,10 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
 
             vh.mIcon.setImageDrawable(action.getIcon());
             if (vh.indicator != null) {
-                vh.indicator.setVisibility(action instanceof TwoStateAction &&
-                        ((TwoStateAction) action).getIndex() == TwoStateAction.INDEX_ON ? View.VISIBLE : View.GONE);
+                vh.active = action instanceof TwoStateAction &&
+                        ((TwoStateAction) action).getIndex() == TwoStateAction.INDEX_ON;
+                vh.indicator.setVisibility(vh.active ? View.VISIBLE : View.GONE);
+                vh.tintIcon(vh.mFocusableView.isFocused());
                 vh.mIcon.setPadding(0, 0, 0, 0);
             }
             if (action instanceof PaddingAction) {
@@ -172,6 +181,17 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
                     ? action.getLabel1() : action.getLabel2();
             if (!TextUtils.equals(vh.mFocusableView.getContentDescription(), contentDescription)) {
                 vh.mFocusableView.setContentDescription(contentDescription);
+                if (vh.indicator != null && vh.mFocusableView.isFocused()) {
+                    // A toggle can change its label without moving focus.
+                    android.view.ViewParent parent = vh.mFocusableView.getParent();
+                    while (parent instanceof View) {
+                        if (parent instanceof PlaybackTransportRowView) {
+                            ((PlaybackTransportRowView) parent).updateHint(vh.mFocusableView);
+                            break;
+                        }
+                        parent = parent.getParent();
+                    }
+                }
                 vh.mFocusableView.sendAccessibilityEvent(
                         AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED);
 
