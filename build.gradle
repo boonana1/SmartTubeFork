@@ -68,3 +68,18 @@ allprojects {
         // }
     }
 }
+
+// Keep the pinned MediaServiceCore checkout intact. Its sparse filter table drops
+// the entire params field for most combinations. Remove this override once fixed upstream.
+project(':youtubeapi') { api ->
+    api.plugins.withId('com.android.library') {
+        def original = 'com/liskovsoft/youtubeapi/search/SearchFilterHelper.java'
+        api.android.sourceSets.main.java.exclude original
+        api.android.sourceSets.main.java.srcDir rootProject.file('overrides/youtubeapi/main')
+        api.android.sourceSets.test.java.srcDir rootProject.file('overrides/youtubeapi/test')
+        // Some Android variants pass unfiltered source directories to javac.
+        api.tasks.withType(JavaCompile).configureEach {
+            exclude original
+        }
+    }
+}

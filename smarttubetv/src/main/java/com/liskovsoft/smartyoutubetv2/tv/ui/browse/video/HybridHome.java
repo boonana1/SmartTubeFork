@@ -106,7 +106,7 @@ public final class HybridHome extends FrameLayout {
         // Fade into the page color before the results start, even with bright artwork.
         View fade = new View(getContext());
         fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x220a1018, 0x300a1018, 0x560a1018, 0x8c0a1018, SURFACE, SURFACE}));
+                new int[]{0x990a1018, 0x300a1018, 0x560a1018, 0x8c0a1018, SURFACE, SURFACE}));
         banner.addView(fade, 1, new LayoutParams(MATCH_PARENT, MATCH_PARENT));
 
         LinearLayout line = new LinearLayout(getContext());
