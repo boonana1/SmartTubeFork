@@ -17,13 +17,14 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.PlaybackModeAction;
 public final class HybridActions {
     private HybridActions() {}
 
-    static CharSequence hint(View focused) {
+    static CharSequence hint(View focused, String speedLabel) {
         CharSequence label = focused.getContentDescription();
         Object key = focused.getTag(R.id.button);
         if (!(key instanceof Long) || android.text.TextUtils.isEmpty(label)) return label;
         long id = (Long) key;
         PlayerData settings = PlayerData.instance(focused.getContext());
         if (id == R.id.action_video_speed) {
+            if (speedLabel != null) return label + " · " + speedLabel;
             PlaybackView player = PlaybackPresenter.instance(focused.getContext()).getView();
             if (player != null && player.isEngineInitialized()) {
                 float speed = player.getSpeed();

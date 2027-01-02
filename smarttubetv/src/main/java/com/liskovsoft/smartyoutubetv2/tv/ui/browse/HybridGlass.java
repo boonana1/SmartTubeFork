@@ -1,6 +1,10 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse;
 
 import android.graphics.Bitmap;
+import android.os.Handler;
+import android.os.Looper;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.PixelCopy;
@@ -16,7 +20,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.view.View;
 
-/** A small, static backdrop. Never draw the panel itself into its own snapshot. */
+/** Small shared backdrops for navigation, sheets and playback. Never draw the panel itself into its own snapshot. */
 @TargetApi(21)
 public final class HybridGlass {
     private HybridGlass() {}
@@ -28,6 +32,7 @@ public final class HybridGlass {
     /** Keep one backdrop for the whole dialog stack, with independent drawable bounds per sheet. */
     public static final class Sheet {
         private Bitmap image;
+        private Feed feed;
         private final java.util.WeakHashMap<View, Drawable> backgrounds = new java.util.WeakHashMap<>();
 
         public Sheet(View source, float fraction) {
@@ -41,19 +46,25 @@ public final class HybridGlass {
         }
 
         public void loadVideo(View target) {
-            video(target, true, bitmap -> {
+            feed = new Feed(target, true, bitmap -> {
                 image = bitmap;
                 for (View view : new java.util.ArrayList<>(backgrounds.keySet())) {
                     if (view != null && view.getBackground() == backgrounds.get(view)) apply(view);
                 }
             });
+            feed.start();
+        }
+
+        public void release() {
+            if (feed != null) feed.stop();
+            backgrounds.clear();
         }
     }
 
     private static GradientDrawable tint(float density, int radius, int[] colors) {
         GradientDrawable layer = new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors);
         layer.setCornerRadius(radius * density);
-        layer.setStroke(Math.max(1, Math.round(density * 0.6f)), 0x4dffffff);
+        layer.setStroke(Math.max(1, Math.round(density * 0.6f)), EDGE);
         return layer;
     }
 
@@ -61,47 +72,132 @@ public final class HybridGlass {
         void ready(Bitmap image);
     }
 
-    /** One small, in-memory sample per opening. Never include player overlays or read protected surfaces. */
-    public static void video(View target, boolean sheet, VideoBackdrop callback) {
-        if (android.os.Build.VERSION.SDK_INT < 26) return;
-        Object active = PlaybackPresenter.instance(target.getContext()).getView();
-        if (!(active instanceof PlaybackFragment)) return;
-        PlaybackFragment player = (PlaybackFragment) active;
-        if (player.getView() == null) return;
-        View source = player.getSurfaceView();
-        if (source == null || !source.isShown()) return;
-        sample(source, sheet, callback);
+    private static final Executor BLUR = Executors.newSingleThreadExecutor();
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    public static final int GLASS_TOP = 0x75233852;
+    public static final int GLASS_BOTTOM = 0x99101c30;
+    public static final int EDGE = 0x59ffffff;
+
+    /** One in-flight sample per visible overlay. Never sample UI or protected surfaces. */
+    public static final class Feed implements Runnable, View.OnAttachStateChangeListener {
+        private final View target;
+        private final boolean sheet;
+        private final VideoBackdrop callback;
+        private int generation;
+        private boolean running;
+        private boolean sampled;
+        private boolean playing;
+        private int failures;
+
+        public Feed(View target, boolean sheet, VideoBackdrop callback) {
+            this.target = target;
+            this.sheet = sheet;
+            this.callback = callback;
+        }
+
+        public void start() {
+            if (running || android.os.Build.VERSION.SDK_INT < 26) return;
+            running = true;
+            failures = 0;
+            sampled = false;
+            target.addOnAttachStateChangeListener(this);
+            if (target.isAttachedToWindow()) MAIN.post(this);
+        }
+
+        public void stop() {
+            running = false;
+            generation++;
+            MAIN.removeCallbacks(this);
+            target.removeOnAttachStateChangeListener(this);
+        }
+
+        @Override public void onViewAttachedToWindow(View view) {
+            MAIN.post(this);
+        }
+
+        @Override public void onViewDetachedFromWindow(View view) {
+            stop();
+        }
+
+        @Override public void run() {
+            if (!running || android.os.Build.VERSION.SDK_INT < 26) return;
+            if (!target.isShown() || target.getWindowVisibility() != View.VISIBLE || !target.hasWindowFocus()) {
+                MAIN.postDelayed(this, 500);
+                return;
+            }
+            Object active = PlaybackPresenter.instance(target.getContext()).getView();
+            if (!(active instanceof PlaybackFragment)) {
+                stop();
+                return;
+            }
+            PlaybackFragment player = (PlaybackFragment) active;
+            View source = player.getView() == null ? null : player.getSurfaceView();
+            if (source == null || !source.isShown() || !player.isEngineInitialized()) {
+                retry();
+                return;
+            }
+            boolean wasPlaying = playing;
+            playing = player.isPlaying();
+            if (sampled && !playing && !wasPlaying) {
+                MAIN.postDelayed(this, 500);
+                return;
+            }
+            int token = generation;
+            sample(source, frame -> {
+                if (token != generation) return;
+                if (frame == null) {
+                    retry();
+                    return;
+                }
+                BLUR.execute(() -> {
+                    Bitmap crop = sheet ? Bitmap.createBitmap(frame, 100, 0, 60, 90) : frame;
+                    if (!crop.isMutable()) crop = crop.copy(Bitmap.Config.ARGB_8888, true);
+                    Bitmap result = crop == null ? null : blur(crop);
+                    MAIN.post(() -> {
+                        if (token != generation) return;
+                        if (result == null) {
+                            retry();
+                            return;
+                        }
+                        failures = 0;
+                        sampled = true;
+                        callback.ready(result);
+                        MAIN.postDelayed(this, sheet ? 500 : 250);
+                    });
+                });
+            });
+        }
+
+        private void retry() {
+            if (++failures < 3) MAIN.postDelayed(this, 500);
+            else stop();
+        }
     }
 
     @TargetApi(26)
-    private static void sample(View source, boolean sheet, VideoBackdrop callback) {
+    private static void sample(View source, VideoBackdrop callback) {
         try {
             if (source instanceof SurfaceView) {
                 SurfaceView surface = (SurfaceView) source;
-                if (!surface.getHolder().getSurface().isValid()) return;
-                Bitmap frame = Bitmap.createBitmap(160, 90, Bitmap.Config.ARGB_8888);
-                PixelCopy.request(surface, frame, result -> {
-                    if (result == PixelCopy.SUCCESS) finishSample(frame, sheet, callback);
-                }, new android.os.Handler(android.os.Looper.getMainLooper()));
+                if (surface.getHolder().getSurface().isValid()) {
+                    Bitmap frame = Bitmap.createBitmap(160, 90, Bitmap.Config.ARGB_8888);
+                    PixelCopy.request(surface, frame, result ->
+                            callback.ready(result == PixelCopy.SUCCESS ? frame : null), MAIN);
+                    return;
+                }
             } else if (source instanceof TextureView && ((TextureView) source).isAvailable()) {
-                Bitmap frame = ((TextureView) source).getBitmap(160, 90);
-                if (frame != null) finishSample(frame, sheet, callback);
+                callback.ready(((TextureView) source).getBitmap(160, 90));
+                return;
             }
         } catch (IllegalArgumentException | IllegalStateException | SecurityException unavailable) {
             // The decoder surface may have been replaced while opening a menu.
         }
-    }
-
-    private static void finishSample(Bitmap frame, boolean sheet, VideoBackdrop callback) {
-        // Both control rows sample the same frame at their actual screen coordinates.
-        Bitmap crop = sheet ? Bitmap.createBitmap(frame, 100, 0, 60, 90) : frame;
-        if (!crop.isMutable()) crop = crop.copy(Bitmap.Config.ARGB_8888, true);
-        if (crop != null) callback.ready(blur(crop));
+        callback.ready(null);
     }
 
     private static Drawable surface(android.content.res.Resources resources, Bitmap image, float density) {
         // The same subtle highlight remains visible even over black video and empty grids.
-        GradientDrawable wash = tint(density, 15, new int[]{0xa337506b, 0x90122133, 0xaa182b40});
+        GradientDrawable wash = tint(density, 15, new int[]{GLASS_TOP, 0x83142236, GLASS_BOTTOM});
         Drawable base;
         if (image == null) {
             GradientDrawable fallback = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
@@ -112,9 +208,6 @@ public final class HybridGlass {
             RoundedBitmapDrawable blur = RoundedBitmapDrawableFactory.create(resources, image);
             blur.setCornerRadius(15 * density);
             blur.setFilterBitmap(true);
-            android.graphics.ColorMatrix color = new android.graphics.ColorMatrix();
-            color.setSaturation(.90f);
-            blur.setColorFilter(new android.graphics.ColorMatrixColorFilter(color));
             base = blur;
         }
         return new LayerDrawable(new Drawable[]{base, wash});
@@ -161,14 +254,14 @@ public final class HybridGlass {
     static int compress(int pixel) {
         int r = Color.red(pixel), g = Color.green(pixel), b = Color.blue(pixel);
         int peak = Math.max(r, Math.max(g, b));
-        if (peak <= 80) return pixel;
-        int level = 80 + (peak - 80) / 4;
+        if (peak <= 110) return pixel;
+        int level = 110 + (peak - 110) / 3;
         return Color.rgb(r * level / peak, g * level / peak, b * level / peak);
     }
 
     // Transpose on write so the next pass filters the other axis.
     static void filter(int[] src, int[] dst, int width, int height) {
-        final int radius = 5, count = 2 * radius + 1;
+        final int radius = 3, count = 2 * radius + 1;
         for (int y = 0; y < height; y++) {
             int offset = y * width;
             int r = 0, g = 0, b = 0;

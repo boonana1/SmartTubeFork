@@ -28,7 +28,7 @@ public final class HybridTransport {
     private final TextView hint;
     private final PlaybackTransportRowView bar;
     private final float density;
-    private int opening;
+    private final HybridGlass.Feed feed;
     private boolean visible;
 
     public static boolean enabled(Context context) {
@@ -40,6 +40,7 @@ public final class HybridTransport {
     HybridTransport(PlaybackTransportRowPresenter.ViewHolder vh) {
         holder = vh;
         bar = vh.view.findViewById(R.id.transport_row);
+        feed = new HybridGlass.Feed(bar, false, this::background);
         density = bar.getResources().getDisplayMetrics().density;
         top = (RelativeLayout) vh.mControlsDock.getParent();
         bottom = (RelativeLayout) vh.mSecondaryControlsDock.getParent();
@@ -100,6 +101,28 @@ public final class HybridTransport {
         holder.mSecondaryControlsVh.mControlBar.setBackdrop(bitmap);
     }
 
+    // TrackInfoFormatter2 emits the requested speed before the decoder catches up.
+    // It omits the speed token at 1x. Keep this value even when quality is hidden.
+    String formatQuality(String content) {
+        if (content.isEmpty()) {
+            bar.speedLabel = null;
+            return content;
+        }
+        java.text.NumberFormat number = java.text.NumberFormat.getInstance();
+        bar.speedLabel = number.format(1) + "×";
+        String[] parts = content.split("/");
+        for (int i = 0; i < parts.length; i++) {
+            String part = parts[i];
+            if (part.matches("[0-9]+([.][0-9]+)?x")) {
+                float rate = Float.parseFloat(part.substring(0, part.length() - 1));
+                bar.speedLabel = number.format(rate) + "×";
+                parts[i] = bar.speedLabel;
+                return android.text.TextUtils.join("/", parts);
+            }
+        }
+        return content;
+    }
+
     void refreshHint() {
         if (visible) bar.updateHint(bar.findFocus());
     }
@@ -107,13 +130,13 @@ public final class HybridTransport {
     @TargetApi(21)
     void onOverlay(boolean show) {
         if (show) bar.updateHint(bar.findFocus());
-        if (visible == show) return;
         visible = show;
-        int token = ++opening;
-        background(null);
-        if (show) HybridGlass.video(bar, false, image -> {
-            if (opening == token && bar.isAttachedToWindow()) background(image);
-        });
+        if (show) {
+            feed.start();
+        } else {
+            feed.stop();
+            background(null);
+        }
     }
 
     private static LinearLayout line(View parent) {

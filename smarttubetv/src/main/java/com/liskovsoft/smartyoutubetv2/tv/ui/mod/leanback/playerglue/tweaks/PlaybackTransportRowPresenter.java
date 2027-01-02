@@ -790,18 +790,8 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
 
         void setQualityInfo(String content) {
             if (content != null) {
+                if (hybrid != null) content = hybrid.formatQuality(content);
                 if (mPlayerData.isQualityInfoEnabled()) {
-                    if (hybrid != null && content.contains("x")) {
-                        String[] parts = content.split("/");
-                        for (int i = 0; i < parts.length; i++) {
-                            String part = parts[i];
-                            if (part.matches("[0-9]+([.][0-9]+)?x")) {
-                                float rate = Float.parseFloat(part.substring(0, part.length() - 1));
-                                parts[i] = java.text.NumberFormat.getInstance().format(rate) + "×";
-                            }
-                        }
-                        content = android.text.TextUtils.join("/", parts);
-                    }
                     mQualityInfo.setText(content);
                     mQualityInfo.setVisibility(View.VISIBLE);
                 } else {

@@ -14,6 +14,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks;
 
 import android.content.Context;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridGlass;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
@@ -69,10 +70,10 @@ class ControlBar extends LinearLayout {
         int height;
 
         Glass() {
-            sample.setAlpha(185);
+            sample.setAlpha(255);
             outline.setStyle(Paint.Style.STROKE);
             outline.setStrokeWidth(Math.max(1f, 0.75f * density));
-            outline.setColor(0x48ffffff);
+            outline.setColor(HybridGlass.EDGE);
         }
 
         void draw(Canvas canvas) {
@@ -80,7 +81,7 @@ class ControlBar extends LinearLayout {
             if (height != getHeight()) {
                 height = getHeight();
                 shade.setShader(new LinearGradient(0, 0, 0, height,
-                        0x9c233249, 0xc5091221, Shader.TileMode.CLAMP));
+                        HybridGlass.GLASS_TOP, HybridGlass.GLASS_BOTTOM, Shader.TileMode.CLAMP));
             }
             if (frame != null) {
                 getLocationInWindow(position);
@@ -120,20 +121,19 @@ class ControlBar extends LinearLayout {
                 ? Math.round(62 * density * count) : MeasureSpec.getSize(spec);
         int gaps = 0;
         for (boolean split : mGroupBreaks) if (split) gaps++;
-        // Shrink insets and gaps before shrinking the 40dp focus targets.
-        int spare = Math.max(0, available - count * Math.round(40 * density));
-        int pad = Math.min(Math.round(5 * density), spare / (2 * (gaps + 1)));
-        int gap = Math.min(Math.round(10 * density),
-                (spare - 2 * pad * (gaps + 1)) / Math.max(1, gaps));
-        int space = 2 * pad + gap;
-        setPadding(pad, 0, pad, 0);
-        int width = Math.min(Math.round(44 * density), (available - 2 * pad - gaps * space) / count);
+        HybridRowMetrics metrics = new HybridRowMetrics(available, density, count, gaps);
+        setPadding(metrics.pad, 0, metrics.pad, 0);
         for (int i = 0; i < count; i++) {
             LayoutParams params = (LayoutParams) getChildAt(i).getLayoutParams();
-            params.width = width;
-            params.setMarginStart(i < mGroupBreaks.length && mGroupBreaks[i] ? space : 0);
+            params.width = metrics.width;
+            int margin = i < mGroupBreaks.length && mGroupBreaks[i] ? metrics.space : 0;
+            // Relative margins may already be resolved on a second measure pass.
+            params.setMargins(margin, params.topMargin, 0, params.bottomMargin);
+            params.setMarginEnd(0);
+            params.setMarginStart(margin);
         }
     }
+
     private OnChildFocusedListener mOnChildFocusedListener;
     // Can't set to static. Because we have two control bars.
     private int mLastFocusIndex = -1;

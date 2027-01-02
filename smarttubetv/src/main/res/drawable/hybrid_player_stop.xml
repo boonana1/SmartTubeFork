@@ -4,5 +4,7 @@
     android:viewportWidth="24" android:viewportHeight="24">
     <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
         android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M2 9l3 -3 3 3M10 18H7a2 2 0 0 1 -2 -2V6M22 15l-3 3 -3 -3M11 6h6a2 2 0 0 1 2 2v4M14 15H20V21H14Z" />
+        android:pathData="M2 9l3 -3 3 3M9 18H7a2 2 0 0 1 -2 -2V6M22 15l-3 3 -3 -3M11 6h6a2 2 0 0 1 2 2v3" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M14 13H20Q21 13 21 14V20Q21 21 20 21H14Q13 21 13 20V14Q13 13 14 13Z" />
 </vector>

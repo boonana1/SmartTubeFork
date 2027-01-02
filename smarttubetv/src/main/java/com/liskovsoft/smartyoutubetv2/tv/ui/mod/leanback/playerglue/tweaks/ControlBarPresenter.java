@@ -168,6 +168,7 @@ class ControlBarPresenter extends Presenter {
                     breaks[i] = i > 0 && group != previous;
                     previous = group;
                 }
+                HybridRowMetrics.combineSingles(breaks);
                 mControlBar.setGroupBreaks(breaks);
             } else {
                 mControlBar.setChildMarginFromCenter(getChildMarginFromCenter(mControlBar.getContext(), adapterSize));

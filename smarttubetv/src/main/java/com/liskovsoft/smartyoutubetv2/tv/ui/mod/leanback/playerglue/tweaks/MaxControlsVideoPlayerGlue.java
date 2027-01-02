@@ -122,6 +122,8 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
             }
             @Override
             protected void onUnbindRowViewHolder(RowPresenter.ViewHolder vh) {
+                HybridTransport hybrid = ((ViewHolder) vh).hybrid;
+                if (hybrid != null) hybrid.onOverlay(false);
                 super.onUnbindRowViewHolder(vh);
                 vh.setOnKeyListener(null);
             }

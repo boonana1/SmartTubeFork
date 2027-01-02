@@ -87,7 +87,7 @@ final class HybridVideoMenu {
             if (backdrop.glass == null) {
                 backdrop.glass = new HybridGlass.Sheet(backdropSource(root), 0.375f);
                 if (AppDialogPresenter.instance(root.getContext()).isFromPlayback()) {
-                    backdrop.glass.loadVideo(root);
+                    backdrop.glass.loadVideo(host);
                 }
             }
             backdrop.glass.apply(root);
@@ -178,6 +178,7 @@ final class HybridVideoMenu {
             backdrop.sheets.get(backdrop.sheets.size() - 1).applyDock();
             return;
         }
+        if (backdrop.glass != null) backdrop.glass.release();
         host.setTag(R.id.settings_preference_fragment_container, null);
         host.setBackground(backdrop.background);
         dock.setBackground(backdrop.dockBackground);

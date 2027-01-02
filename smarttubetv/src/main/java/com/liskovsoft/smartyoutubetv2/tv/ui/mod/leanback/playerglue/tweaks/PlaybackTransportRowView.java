@@ -48,6 +48,7 @@ public class PlaybackTransportRowView extends LinearLayout {
     }
 
     android.widget.TextView actionHint;
+    String speedLabel;
 
     @Override public void requestChildFocus(View child, View focused) {
         super.requestChildFocus(child, focused);
@@ -57,7 +58,7 @@ public class PlaybackTransportRowView extends LinearLayout {
     public void updateHint(View focused) {
         if (actionHint != null && actionHint.getVisibility() == VISIBLE) {
             actionHint.setText(focused == null || focused.getId() == R.id.playback_progress
-                    ? null : HybridActions.hint(focused));
+                    ? null : HybridActions.hint(focused, speedLabel));
         }
     }
 
