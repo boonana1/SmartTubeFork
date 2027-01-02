@@ -51,6 +51,10 @@ class ControlBar extends LinearLayout {
 
     void setBackdrop(Bitmap image) {
         if (glass == null) glass = new Glass();
+        if (glass.frame == image) {
+            if (image != null && isShown()) invalidate();
+            return;
+        }
         glass.sample.setShader(image == null ? null :
                 new BitmapShader(image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
         glass.frame = image;

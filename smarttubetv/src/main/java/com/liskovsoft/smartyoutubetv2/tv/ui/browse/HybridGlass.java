@@ -1,6 +1,9 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.browse;
 
 import android.graphics.Bitmap;
+import android.graphics.Paint;
+import android.os.SystemClock;
+import android.view.ViewTreeObserver;
 import android.os.Handler;
 import android.os.Looper;
 import java.util.concurrent.Executor;
@@ -47,6 +50,12 @@ public final class HybridGlass {
 
         public void loadVideo(View target) {
             feed = new Feed(target, true, bitmap -> {
+                if (image == bitmap) {
+                    for (View view : backgrounds.keySet()) {
+                        if (view != null && view.isShown()) view.invalidate();
+                    }
+                    return;
+                }
                 image = bitmap;
                 for (View view : new java.util.ArrayList<>(backgrounds.keySet())) {
                     if (view != null && view.getBackground() == backgrounds.get(view)) apply(view);
@@ -78,8 +87,45 @@ public final class HybridGlass {
     public static final int GLASS_BOTTOM = 0x99101c30;
     public static final int EDGE = 0x59ffffff;
 
+    // Owned by one opening. A late PixelCopy never writes into a reopened overlay.
+    private static final class Frames {
+        final Bitmap capture = Bitmap.createBitmap(160, 90, Bitmap.Config.ARGB_8888);
+        final Bitmap next, previous, display;
+        final Canvas output, saved;
+        final Paint mix = new Paint();
+        final int[] pixels, scratch;
+
+        Frames(boolean sheet) {
+            int width = sheet ? 60 : 160;
+            next = Bitmap.createBitmap(width, 90, Bitmap.Config.ARGB_8888);
+            previous = Bitmap.createBitmap(width, 90, Bitmap.Config.ARGB_8888);
+            display = Bitmap.createBitmap(width, 90, Bitmap.Config.ARGB_8888);
+            output = new Canvas(display);
+            saved = new Canvas(previous);
+            pixels = new int[width * 90];
+            scratch = new int[pixels.length];
+        }
+
+        void prepare() {
+            int width = next.getWidth();
+            capture.getPixels(pixels, 0, width, 160 - width, 0, width, 90);
+            blur(next, pixels, scratch);
+        }
+
+        void blend(int alpha) {
+            if (alpha < 255) output.drawBitmap(previous, 0, 0, null);
+            mix.setAlpha(alpha);
+            output.drawBitmap(next, 0, 0, mix);
+        }
+    }
+
     /** One in-flight sample per visible overlay. Never sample UI or protected surfaces. */
-    public static final class Feed implements Runnable, View.OnAttachStateChangeListener {
+    public static final class Feed implements Runnable, View.OnAttachStateChangeListener,
+            ViewTreeObserver.OnGlobalFocusChangeListener {
+        private Frames frames;
+        private GlassTiming timing;
+        private long fadeStart;
+        private final Runnable fade = this::step;
         private final View target;
         private final boolean sheet;
         private final VideoBackdrop callback;
@@ -100,18 +146,25 @@ public final class HybridGlass {
             running = true;
             failures = 0;
             sampled = false;
+            timing = new GlassTiming();
             target.addOnAttachStateChangeListener(this);
-            if (target.isAttachedToWindow()) MAIN.post(this);
+            if (target.isAttachedToWindow()) onViewAttachedToWindow(target);
         }
 
         public void stop() {
+            if (!running) return;
             running = false;
+            frames = null;
+            MAIN.removeCallbacks(fade);
+            ViewTreeObserver observer = target.getViewTreeObserver();
+            if (observer.isAlive()) observer.removeOnGlobalFocusChangeListener(this);
             generation++;
             MAIN.removeCallbacks(this);
             target.removeOnAttachStateChangeListener(this);
         }
 
         @Override public void onViewAttachedToWindow(View view) {
+            view.getViewTreeObserver().addOnGlobalFocusChangeListener(this);
             MAIN.post(this);
         }
 
@@ -119,9 +172,39 @@ public final class HybridGlass {
             stop();
         }
 
+        @Override public void onGlobalFocusChanged(View oldFocus, View newFocus) {
+            if (sampled) timing.pause(SystemClock.uptimeMillis());
+        }
+
+        private boolean visible() {
+            return target.isShown() && target.getWindowVisibility() == View.VISIBLE && target.hasWindowFocus();
+        }
+
+        private void step() {
+            if (!running) return;
+            long now = SystemClock.uptimeMillis();
+            if (timing.delay(now) > 0 || !visible()) {
+                // Keep the current blend while navigating. Resume from it with a fresh frame.
+                playing = true;
+                MAIN.postDelayed(this, Math.max(50, timing.delay(now)));
+                return;
+            }
+            int alpha = GlassTiming.alpha(now - fadeStart);
+            frames.blend(alpha);
+            callback.ready(frames.display);
+            if (!running) return;
+            if (alpha < 255) MAIN.postDelayed(fade, 40);
+            else MAIN.postDelayed(this, sheet ? 180 : 40);
+        }
+
         @Override public void run() {
             if (!running || android.os.Build.VERSION.SDK_INT < 26) return;
-            if (!target.isShown() || target.getWindowVisibility() != View.VISIBLE || !target.hasWindowFocus()) {
+            long wait = timing.delay(SystemClock.uptimeMillis());
+            if (wait > 0) {
+                MAIN.postDelayed(this, wait);
+                return;
+            }
+            if (!visible()) {
                 MAIN.postDelayed(this, 500);
                 return;
             }
@@ -143,26 +226,34 @@ public final class HybridGlass {
                 return;
             }
             int token = generation;
-            sample(source, frame -> {
+            if (frames == null) frames = new Frames(sheet);
+            Frames buffers = frames;
+            sample(source, buffers.capture, frame -> {
                 if (token != generation) return;
                 if (frame == null) {
                     retry();
                     return;
                 }
                 BLUR.execute(() -> {
-                    Bitmap crop = sheet ? Bitmap.createBitmap(frame, 100, 0, 60, 90) : frame;
-                    if (!crop.isMutable()) crop = crop.copy(Bitmap.Config.ARGB_8888, true);
-                    Bitmap result = crop == null ? null : blur(crop);
+                    buffers.prepare();
                     MAIN.post(() -> {
                         if (token != generation) return;
-                        if (result == null) {
-                            retry();
+                        failures = 0;
+                        if (sampled && buffers.next.sameAs(buffers.display)) {
+                            MAIN.postDelayed(this, sheet ? 500 : 350);
                             return;
                         }
-                        failures = 0;
+                        boolean initial = !sampled;
                         sampled = true;
-                        callback.ready(result);
-                        MAIN.postDelayed(this, sheet ? 500 : 250);
+                        if (initial) {
+                            buffers.blend(255);
+                            callback.ready(buffers.display);
+                            if (running) MAIN.postDelayed(this, sheet ? 500 : 350);
+                        } else {
+                            buffers.saved.drawBitmap(buffers.display, 0, 0, null);
+                            fadeStart = SystemClock.uptimeMillis();
+                            MAIN.postDelayed(fade, 40);
+                        }
                     });
                 });
             });
@@ -175,18 +266,17 @@ public final class HybridGlass {
     }
 
     @TargetApi(26)
-    private static void sample(View source, VideoBackdrop callback) {
+    private static void sample(View source, Bitmap frame, VideoBackdrop callback) {
         try {
             if (source instanceof SurfaceView) {
                 SurfaceView surface = (SurfaceView) source;
                 if (surface.getHolder().getSurface().isValid()) {
-                    Bitmap frame = Bitmap.createBitmap(160, 90, Bitmap.Config.ARGB_8888);
                     PixelCopy.request(surface, frame, result ->
                             callback.ready(result == PixelCopy.SUCCESS ? frame : null), MAIN);
                     return;
                 }
             } else if (source instanceof TextureView && ((TextureView) source).isAvailable()) {
-                callback.ready(((TextureView) source).getBitmap(160, 90));
+                callback.ready(((TextureView) source).getBitmap(frame));
                 return;
             }
         } catch (IllegalArgumentException | IllegalStateException | SecurityException unavailable) {
@@ -241,6 +331,11 @@ public final class HybridGlass {
         int[] pixels = new int[width * height];
         int[] temp = new int[pixels.length];
         bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
+        return blur(bitmap, pixels, temp);
+    }
+
+    private static Bitmap blur(Bitmap bitmap, int[] pixels, int[] temp) {
+        int width = bitmap.getWidth(), height = bitmap.getHeight();
         for (int pass = 0; pass < 3; pass++) {
             filter(pixels, temp, width, height);
             filter(temp, pixels, height, width);
