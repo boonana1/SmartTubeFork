@@ -1,6 +1,8 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks;
 
 import android.view.View;
+import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
@@ -31,8 +33,19 @@ public final class HybridActions {
             int ms = settings.getSeekIncrementMs();
             if (ms > 0 && ms % 1000 == 0) return label + " · " +
                     focused.getResources().getQuantityString(R.plurals.seconds, ms / 1000, ms / 1000);
-        } else if (id == R.id.action_video_zoom && settings.getZoomPercents() > 0) {
-            return label + " · " + settings.getZoomPercents() + "%";
+        } else if (id == R.id.action_video_zoom) {
+            String mode = AppDialogUtil.aspectLabel(focused.getContext(), settings.getAspectRatio());
+            if (settings.getAspectRatio() == PlayerConstants.ASPECT_RATIO_DEFAULT) {
+                PlaybackView player = PlaybackPresenter.instance(focused.getContext()).getView();
+                FormatItem format = player != null && player.isEngineInitialized() ? player.getVideoFormat() : null;
+                if (format != null && format.getWidth() > 0 && format.getHeight() > 0) {
+                    int w = format.getWidth(), h = format.getHeight();
+                    int divisor = java.math.BigInteger.valueOf(w).gcd(java.math.BigInteger.valueOf(h)).intValue();
+                    if (h / divisor <= 32) mode = (w / divisor) + ":" + (h / divisor);
+                }
+            }
+            int zoom = settings.getZoomPercents();
+            return label + " · " + mode + (zoom > 0 ? " · " + zoom + "%" : "");
         }
         return label;
     }

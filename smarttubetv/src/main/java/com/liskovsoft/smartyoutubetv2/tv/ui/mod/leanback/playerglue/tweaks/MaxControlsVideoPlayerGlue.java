@@ -59,6 +59,10 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
                             viewHolder.getSubtitle().setSingleLine(false);
                             viewHolder.getSubtitle().setMaxLines(3);
                             viewHolder.getSubtitle().setLineSpacing(0, 1.12f);
+                            HybridType.apply(viewHolder.getBody(), 600);
+                            viewHolder.getBody().setTextSize(14);
+                            viewHolder.getBody().setTextColor(0xfff6f9ff);
+                            viewHolder.getBody().setShadowLayer(6f, 0, 2f, 0xaa000000);
                         }
                         fixClippedTitle(viewHolder);
                         //fixOverlappedTitle(viewHolder);

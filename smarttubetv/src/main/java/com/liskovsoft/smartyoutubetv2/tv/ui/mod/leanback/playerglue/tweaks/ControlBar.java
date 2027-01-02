@@ -14,7 +14,15 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Matrix;
+import android.graphics.Paint;
 import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
@@ -31,36 +39,95 @@ class ControlBar extends LinearLayout {
 
     private int mChildMarginFromCenter;
     private boolean[] mGroupBreaks;
-    private final android.graphics.Paint mDivider = new android.graphics.Paint();
+    private Glass glass;
 
     void setGroupBreaks(boolean[] breaks) {
         mGroupBreaks = breaks;
-        mDivider.setColor(0x40ffffff);
+        if (glass == null) glass = new Glass();
         requestLayout();
+        invalidate();
     }
 
-    @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
-        super.dispatchDraw(canvas);
-        if (mGroupBreaks == null) return;
-        float density = getResources().getDisplayMetrics().density;
-        for (int i = 1; i < Math.min(getChildCount(), mGroupBreaks.length); i++) {
-            if (!mGroupBreaks[i]) continue;
-            int x = (getChildAt(i).getLeft() + getChildAt(i - 1).getRight()) / 2;
-            canvas.drawRect(x, getHeight() * .28f, x + density, getHeight() * .72f, mDivider);
+    void setBackdrop(Bitmap image) {
+        if (glass == null) glass = new Glass();
+        glass.sample.setShader(image == null ? null :
+                new BitmapShader(image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+        glass.frame = image;
+        invalidate();
+    }
+
+    // Draw behind the existing children. No wrappers or extra focus targets.
+    private final class Glass {
+        final Paint sample = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        final Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint outline = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final RectF rect = new RectF();
+        final Matrix transform = new Matrix();
+        final int[] position = new int[2];
+        final float density = getResources().getDisplayMetrics().density;
+        Bitmap frame;
+        int height;
+
+        Glass() {
+            sample.setAlpha(185);
+            outline.setStyle(Paint.Style.STROKE);
+            outline.setStrokeWidth(Math.max(1f, 0.75f * density));
+            outline.setColor(0x48ffffff);
         }
+
+        void draw(Canvas canvas) {
+            if (getHeight() <= 0) return;
+            if (height != getHeight()) {
+                height = getHeight();
+                shade.setShader(new LinearGradient(0, 0, 0, height,
+                        0x9c233249, 0xc5091221, Shader.TileMode.CLAMP));
+            }
+            if (frame != null) {
+                getLocationInWindow(position);
+                transform.setScale((float) getRootView().getWidth() / frame.getWidth(),
+                        (float) getRootView().getHeight() / frame.getHeight());
+                transform.postTranslate(-position[0], -position[1]);
+                sample.getShader().setLocalMatrix(transform);
+            }
+            int first = 0;
+            float radius = 16 * density;
+            float inset = outline.getStrokeWidth() / 2;
+            for (int end = 1; end <= getChildCount(); end++) {
+                if (end < getChildCount() && (end >= mGroupBreaks.length || !mGroupBreaks[end])) continue;
+                rect.set(getChildAt(first).getLeft() - getPaddingLeft() + inset, inset,
+                        getChildAt(end - 1).getRight() + getPaddingRight() - inset, height - inset);
+                if (frame != null) canvas.drawRoundRect(rect, radius, radius, sample);
+                canvas.drawRoundRect(rect, radius, radius, shade);
+                canvas.drawRoundRect(rect, radius, radius, outline);
+                first = end;
+            }
+        }
+    }
+
+    @Override protected void dispatchDraw(Canvas canvas) {
+        if (mGroupBreaks != null) glass.draw(canvas);
+        super.dispatchDraw(canvas);
     }
 
     private void measureGroups(int spec) {
         int count = getChildCount();
-        if (count == 0) return;
+        if (count == 0) {
+            setPadding(0, 0, 0, 0);
+            return;
+        }
         float density = getResources().getDisplayMetrics().density;
         int available = MeasureSpec.getMode(spec) == MeasureSpec.UNSPECIFIED
                 ? Math.round(62 * density * count) : MeasureSpec.getSize(spec);
         int gaps = 0;
         for (boolean split : mGroupBreaks) if (split) gaps++;
-        int space = Math.min(Math.round(16 * density),
-                Math.max(0, available - count * Math.round(42 * density)) / Math.max(1, gaps));
-        int width = Math.min(Math.round(43 * density), (available - gaps * space) / count);
+        // Shrink insets and gaps before shrinking the 40dp focus targets.
+        int spare = Math.max(0, available - count * Math.round(40 * density));
+        int pad = Math.min(Math.round(5 * density), spare / (2 * (gaps + 1)));
+        int gap = Math.min(Math.round(10 * density),
+                (spare - 2 * pad * (gaps + 1)) / Math.max(1, gaps));
+        int space = 2 * pad + gap;
+        setPadding(pad, 0, pad, 0);
+        int width = Math.min(Math.round(44 * density), (available - 2 * pad - gaps * space) / count);
         for (int i = 0; i < count; i++) {
             LayoutParams params = (LayoutParams) getChildAt(i).getLayoutParams();
             params.width = width;

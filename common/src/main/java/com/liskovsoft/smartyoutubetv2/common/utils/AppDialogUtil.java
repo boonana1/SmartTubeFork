@@ -42,6 +42,7 @@ import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
 import com.liskovsoft.smartyoutubetv2.common.prefs.SponsorBlockData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.youtubeapi.service.YouTubeMediaItemService;
@@ -633,9 +634,7 @@ public class AppDialogUtil {
         return OptionCategory.from(SUBTITLE_STYLES_ID, OptionCategory.TYPE_RADIO_LIST, videoZoomTitle, options);
     }
 
-    public static OptionCategory createVideoAspectCategory(Context context, PlayerData playerData, Runnable onSelectAspectMode) {
-        List<OptionItem> options = new ArrayList<>();
-
+    private static Map<String, Float> aspectLabels(Context context) {
         Map<String, Float> pairs = new LinkedHashMap<>();
         pairs.put(context.getString(R.string.video_zoom_default), PlayerData.ASPECT_RATIO_DEFAULT);
         pairs.put("1:1", PlayerData.ASPECT_RATIO_1_1);
@@ -648,8 +647,20 @@ public class AppDialogUtil {
         pairs.put("2.21:1", PlayerData.ASPECT_RATIO_221_1);
         pairs.put("2.35:1", PlayerData.ASPECT_RATIO_235_1);
         pairs.put("2.39:1", PlayerData.ASPECT_RATIO_239_1);
+        return pairs;
+    }
 
-        for (Entry<String, Float> entry: pairs.entrySet()) {
+    public static String aspectLabel(Context context, float ratio) {
+        for (Entry<String, Float> entry : aspectLabels(context).entrySet()) {
+            if (Helpers.floatEquals(ratio, entry.getValue())) return entry.getKey();
+        }
+        return context.getString(R.string.video_zoom_default);
+    }
+
+    public static OptionCategory createVideoAspectCategory(Context context, PlayerData playerData, Runnable onSelectAspectMode) {
+        List<OptionItem> options = new ArrayList<>();
+
+        for (Entry<String, Float> entry: aspectLabels(context).entrySet()) {
             options.add(UiOptionItem.from(entry.getKey(),
                     optionItem -> {
                         playerData.setAspectRatio(entry.getValue());
@@ -767,10 +778,12 @@ public class AppDialogUtil {
         List<OptionItem> items = new ArrayList<>();
 
         PlayerTweaksData data = PlayerTweaksData.instance(context);
+        boolean hybrid = MainUIData.instance(context).getColorScheme().nameResId == R.string.color_scheme_apple_tv;
+        java.text.NumberFormat number = java.text.NumberFormat.getInstance();
         for (float speed : data.isLongSpeedListEnabled() ? Utils.SPEED_LIST_LONG :
                 data.isExtraLongSpeedListEnabled() ? Utils.SPEED_LIST_EXTRA_LONG : Utils.SPEED_LIST_SHORT) {
             items.add(UiOptionItem.from(
-                    String.valueOf(speed),
+                    hybrid ? number.format(speed) + "×" : String.valueOf(speed),
                     optionItem -> {
                         if (playbackController != null) {
                             //playerData.setSpeed(playbackController.getVideo().channelId, speed);

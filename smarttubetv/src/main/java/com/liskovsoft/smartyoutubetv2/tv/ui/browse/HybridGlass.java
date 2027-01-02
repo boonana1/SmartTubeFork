@@ -93,23 +93,10 @@ public final class HybridGlass {
     }
 
     private static void finishSample(Bitmap frame, boolean sheet, VideoBackdrop callback) {
-        Bitmap crop = sheet ? Bitmap.createBitmap(frame, 100, 0, 60, 90)
-                : Bitmap.createBitmap(frame, 6, 54, 148, 30);
+        // Both control rows sample the same frame at their actual screen coordinates.
+        Bitmap crop = sheet ? Bitmap.createBitmap(frame, 100, 0, 60, 90) : frame;
         if (!crop.isMutable()) crop = crop.copy(Bitmap.Config.ARGB_8888, true);
         if (crop != null) callback.ready(blur(crop));
-    }
-
-    public static Drawable transport(View view, Bitmap image) {
-        float radius = 17 * view.getResources().getDisplayMetrics().density;
-        GradientDrawable shade = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x660b111a, 0x880b111a});
-        shade.setCornerRadius(radius);
-        if (image == null) return shade;
-        RoundedBitmapDrawable backdrop = RoundedBitmapDrawableFactory.create(view.getResources(), image);
-        backdrop.setCornerRadius(radius);
-        backdrop.setFilterBitmap(true);
-        backdrop.setAlpha(110);
-        return new LayerDrawable(new Drawable[]{backdrop, shade});
     }
 
     private static Drawable surface(android.content.res.Resources resources, Bitmap image, float density) {
