@@ -33,6 +33,14 @@ import static androidx.annotation.RestrictTo.Scope.LIBRARY_GROUP;
  */
 @RestrictTo(LIBRARY_GROUP)
 public class ThumbsBar extends LinearLayout {
+    private boolean hybridPreview;
+
+    public void setHybridPreview() {
+        hybridPreview = true;
+        float density = getResources().getDisplayMetrics().density;
+        setThumbSpace(Math.round(9 * density));
+        setHeroThumbSize(Math.round(192 * density), Math.round(108 * density));
+    }
 
     // initial value for Thumb's number before measuring the screen size
     int mNumOfThumbs = -1;
@@ -171,6 +179,21 @@ public class ThumbsBar extends LinearLayout {
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
             LayoutParams lp = (LayoutParams) child.getLayoutParams();
+            if (hybridPreview && android.os.Build.VERSION.SDK_INT >= 21) {
+                android.graphics.drawable.GradientDrawable edge = new android.graphics.drawable.GradientDrawable();
+                float density = getResources().getDisplayMetrics().density;
+                edge.setColor(0xff121924);
+                edge.setCornerRadius(10 * density);
+                child.setBackground(edge);
+                child.setClipToOutline(true);
+                child.setAlpha(heroIndex == i ? 1f : .52f);
+                if (android.os.Build.VERSION.SDK_INT >= 23) {
+                    android.graphics.drawable.GradientDrawable ring = new android.graphics.drawable.GradientDrawable();
+                    ring.setCornerRadius(10 * density);
+                    ring.setStroke(Math.round(2 * density), 0xffffffff);
+                    child.setForeground(heroIndex == i ? ring : null);
+                }
+            }
             if (heroIndex == i) {
                 lp.width = mHeroThumbWidthInPixel;
                 lp.height = mHeroThumbHeightInPixel;

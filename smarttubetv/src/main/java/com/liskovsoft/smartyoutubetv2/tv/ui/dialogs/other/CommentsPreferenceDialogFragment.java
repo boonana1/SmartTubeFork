@@ -17,6 +17,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.CommentsRece
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.CommentsReceiver.Callback;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.dialogs.AppDialogFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.preference.LeanbackPreferenceDialogFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.chat.ChatItemMessage;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
@@ -29,6 +30,16 @@ import java.util.List;
 public class CommentsPreferenceDialogFragment extends LeanbackPreferenceDialogFragment {
     private static final String SENDER_ID = CommentsPreferenceDialogFragment.class.getSimpleName();
     private boolean mIsTransparent;
+    private Runnable restoreMenu;
+
+    @Override
+    public void onViewCreated(View view, Bundle state) {
+        super.onViewCreated(view, state);
+        if (!mIsTransparent && getParentFragment() instanceof AppDialogFragment) {
+            restoreMenu = ((AppDialogFragment) getParentFragment()).styleNestedMenu(view);
+        }
+    }
+
     private CommentsReceiver mCommentsReceiver;
     private CharSequence mDialogTitle;
     private CommentGroup mCurrentGroup;
@@ -198,6 +209,10 @@ public class CommentsPreferenceDialogFragment extends LeanbackPreferenceDialogFr
 
     @Override
     public void onDestroyView() {
+        if (restoreMenu != null) {
+            restoreMenu.run();
+            restoreMenu = null;
+        }
         super.onDestroyView();
         backupMessages();
     }

@@ -48,7 +48,7 @@ public final class HybridGlass {
             backgrounds.put(target, background);
         }
 
-        public void loadVideo(View target) {
+        public void loadVideo(View target, boolean left) {
             feed = new Feed(target, true, bitmap -> {
                 if (image == bitmap) {
                     for (View view : backgrounds.keySet()) {
@@ -61,6 +61,7 @@ public final class HybridGlass {
                     if (view != null && view.getBackground() == backgrounds.get(view)) apply(view);
                 }
             });
+            feed.fromLeft = left;
             feed.start();
         }
 
@@ -106,9 +107,9 @@ public final class HybridGlass {
             scratch = new int[pixels.length];
         }
 
-        void prepare() {
+        void prepare(boolean left) {
             int width = next.getWidth();
-            capture.getPixels(pixels, 0, width, 160 - width, 0, width, 90);
+            capture.getPixels(pixels, 0, width, left ? 0 : 160 - width, 0, width, 90);
             blur(next, pixels, scratch);
         }
 
@@ -128,6 +129,7 @@ public final class HybridGlass {
         private final Runnable fade = this::step;
         private final View target;
         private final boolean sheet;
+        private boolean fromLeft;
         private final VideoBackdrop callback;
         private int generation;
         private boolean running;
@@ -235,7 +237,7 @@ public final class HybridGlass {
                     return;
                 }
                 BLUR.execute(() -> {
-                    buffers.prepare();
+                    buffers.prepare(fromLeft);
                     MAIN.post(() -> {
                         if (token != generation) return;
                         failures = 0;

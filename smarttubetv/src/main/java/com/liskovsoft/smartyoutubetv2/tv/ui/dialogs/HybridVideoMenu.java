@@ -78,20 +78,34 @@ final class HybridVideoMenu {
         ViewGroup.MarginLayoutParams lp = root.getLayoutParams() instanceof ViewGroup.MarginLayoutParams
                 ? (ViewGroup.MarginLayoutParams) root.getLayoutParams()
                 : new android.widget.FrameLayout.LayoutParams(-1, -1);
+        TextView heading = root.findViewById(R.id.decor_title);
+        boolean speed = !settingsPane && AppDialogPresenter.instance(root.getContext()).isFromPlayback()
+                && heading != null && TextUtils.equals(heading.getText(), root.getContext().getText(R.string.video_speed));
+        View messages = root.findViewById(R.id.messagesList);
+        boolean left = messages != null && com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData
+                .instance(root.getContext()).isCommentsPlacedLeft();
         if (settingsPane) {
             if (root.getLayoutParams() != lp) root.setLayoutParams(lp);
             HybridSettingsPanel.layout(root, true);
         } else {
-            lp.setMargins(0, dp(14), dp(14), dp(14));
+            // Keep the native dialog dock and the player's fit-to-dialog behaviour.
+            // A smaller inset list scrolls through all configured speed options.
+            int vertical = speed ? Math.min(dp(82), root.getResources().getDisplayMetrics().heightPixels / 7) : dp(14);
+            lp.setMargins(left ? dp(14) : speed ? dp(86) : 0, vertical, left ? 0 : dp(14), vertical);
             root.setLayoutParams(lp);
             if (backdrop.glass == null) {
                 backdrop.glass = new HybridGlass.Sheet(backdropSource(root), 0.375f);
                 if (AppDialogPresenter.instance(root.getContext()).isFromPlayback()) {
-                    backdrop.glass.loadVideo(host);
+                    backdrop.glass.loadVideo(host, left);
                 }
             }
             backdrop.glass.apply(root);
             root.setPadding(dp(10), dp(12), dp(10), dp(12));
+        }
+        if (messages instanceof RecyclerView) {
+            messages.setBackground(null);
+            messages.setPadding(0, dp(6), dp(6), dp(6));
+            styleRows((RecyclerView) messages);
         }
         View list = root.findViewById(R.id.list);
         if (!(list instanceof RecyclerView)) list = root.findViewById(android.R.id.list);
@@ -110,7 +124,7 @@ final class HybridVideoMenu {
             titleBar.setElevation(0);
             titleBar.setBackground(null);
         }
-        TextView title = root.findViewById(R.id.decor_title);
+        TextView title = heading;
         if (settingsPane) {
             if (title != null) HybridSettingsPanel.heading(title);
             // The matching panel is already visible behind this window. Only focus should change.
@@ -124,7 +138,7 @@ final class HybridVideoMenu {
                 params.setMarginEnd(dp(10));
                 params.topMargin = dp(3);
             }
-            title.setTextSize(20);
+            title.setTextSize(speed ? 17 : 20);
             title.setTextColor(Color.WHITE);
             title.setMaxLines(2);
             HybridType.apply(title, 700);
@@ -155,7 +169,7 @@ final class HybridVideoMenu {
             line.setMargins(dp(10), dp(10), dp(10), dp(10));
             panel.addView(rule, index, line);
         }
-        root.setTranslationX(dp(28));
+        root.setTranslationX(dp(left ? -28 : 28));
         root.setAlpha(0f);
         root.animate().alpha(1f).translationX(0).setDuration(185)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
@@ -219,6 +233,13 @@ final class HybridVideoMenu {
     }
 
     private static void styleRow(View row) {
+        TextView message = row.findViewById(R.id.messageText);
+        if (message != null) {
+            HybridType.apply(message, 400);
+            message.setLineSpacing(0, 1.12f);
+            // ChatKit owns the focus listener and click/long-click behaviour.
+            return;
+        }
         TextView title = row.findViewById(android.R.id.title);
         if (title != null) {
             if (row instanceof HybridSettingRow) HybridSettingsPanel.styleRow(row);

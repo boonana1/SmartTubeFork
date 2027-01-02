@@ -4,7 +4,9 @@ import android.annotation.TargetApi;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.widget.FrameLayout;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -16,7 +18,6 @@ import android.widget.TextView;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
-import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridGlass;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridType;
 
 /** The two control adapters retain their order, click and long-click listeners. */
@@ -24,11 +25,12 @@ public final class HybridTransport {
     private final PlaybackTransportRowPresenter.ViewHolder holder;
     private final RelativeLayout top;
     private final RelativeLayout bottom;
-    private final RelativeLayout.LayoutParams original;
     private final TextView hint;
+    private final TextView chapter;
+    private final LinearLayout info;
+    private final View header;
     private final PlaybackTransportRowView bar;
     private final float density;
-    private final HybridGlass.Feed feed;
     private boolean visible;
 
     public static boolean enabled(Context context) {
@@ -40,21 +42,38 @@ public final class HybridTransport {
     HybridTransport(PlaybackTransportRowPresenter.ViewHolder vh) {
         holder = vh;
         bar = vh.view.findViewById(R.id.transport_row);
-        feed = new HybridGlass.Feed(bar, false, this::background);
         density = bar.getResources().getDisplayMetrics().density;
         top = (RelativeLayout) vh.mControlsDock.getParent();
         bottom = (RelativeLayout) vh.mSecondaryControlsDock.getParent();
-        original = (RelativeLayout.LayoutParams) vh.mSecondaryControlsDock.getLayoutParams();
-        // A continuous scrim keeps the description legible above the floating controls.
+        // The row is bottom-aligned by Leanback. Give the preview area the spare
+        // height so the header stays at the top even with just one action row.
+        header = vh.view.findViewById(R.id.controls_card);
+        FrameLayout.LayoutParams card = (FrameLayout.LayoutParams) header.getLayoutParams();
+        card.gravity = Gravity.TOP;
+        card.bottomMargin = 0;
+        card.topMargin = dp(26);
+        View stage = (View) header.getParent();
+        stage.setLayoutParams(new LinearLayout.LayoutParams(-1, -2, 1));
+        bar.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        vh.view.setMinimumHeight(bar.getResources().getDisplayMetrics().heightPixels -
+                bar.getResources().getDimensionPixelSize(R.dimen.lb_playback_controls_padding_bottom));
         vh.view.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x00030811, 0x66030811, 0x99030a13, 0xb802060c}));
-        bar.setPadding(bar.getPaddingLeft(), dp(6), bar.getPaddingRight(), dp(7));
-        vh.mProgressBar.setProgressColor(Color.WHITE);
+                new int[]{0xec040911, 0xb0040911, 0x00040911, 0x22040911, 0xd3040911, 0xf5040911}));
+        bar.setPadding(bar.getPaddingLeft(), 0, bar.getPaddingRight(), 0);
+        vh.mProgressBar.setProgressColor(0xff87d8fc);
         vh.mProgressBar.setSecondaryProgressColor(0x88ffffff);
+        vh.mProgressBar.setBarHeight(dp(3));
+        vh.mProgressBar.setActiveBarHeight(dp(6));
+        vh.mProgressBar.setActiveRadius(dp(7));
+        vh.mThumbsBar.setHybridPreview();
+        vh.mThumbsBarTitle.setTextColor(Color.WHITE);
+        vh.mThumbsBarTitle.setTextSize(15);
+        vh.mThumbsBarTitle.setShadowLayer(dp(4), 0, dp(1), Color.BLACK);
+        HybridType.apply(vh.mThumbsBarTitle, 600);
         style(vh.mAdditionalInfo);
         style(vh.mTimeInfo);
         hint = new TextView(bar.getContext());
-        hint.setTextColor(Color.WHITE);
+        hint.setTextColor(0xffade4ff);
         hint.setTextSize(13);
         hint.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         hint.setMaxLines(1);
@@ -62,14 +81,28 @@ public final class HybridTransport {
         HybridType.apply(hint, 600);
         // End-aligned RelativeLayout children can consume the whole row under AT_MOST.
         // Measure the actual labels horizontally and give the hint the remainder.
-        LinearLayout info = line(bar);
+        info = line(bar);
+        chapter = new TextView(bar.getContext());
+        chapter.setTextColor(Color.WHITE);
+        chapter.setTextSize(13);
+        chapter.setMaxLines(1);
+        chapter.setEllipsize(TextUtils.TruncateAt.END);
+        chapter.setPaddingRelative(0, 0, dp(12), 0);
+        chapter.setVisibility(View.GONE);
+        HybridType.apply(chapter, 600);
+        info.addView(chapter, new LinearLayout.LayoutParams(0, -2, 1));
         hint.setMinHeight(dp(22));
         info.setPadding(0, 0, 0, dp(7));
-        info.addView(hint, new LinearLayout.LayoutParams(0, -2, 1));
+        hint.setMaxWidth(Math.round(bar.getResources().getDisplayMetrics().widthPixels * .32f));
+        info.addView(hint, new LinearLayout.LayoutParams(-2, -2, 1));
         top.removeView(vh.mAdditionalInfo);
         LinearLayout details = line(bar);
-        move(vh.mQualityInfo, details, 0);
-        move(vh.mDateTime, details, 16);
+        move(vh.mQualityInfo, details, 12);
+        // Keep the existing clock and its visibility preference.
+        LinearLayout titleRow = (LinearLayout) header;
+        vh.mDescriptionDock.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+        move(vh.mDateTime, titleRow, 16);
+        vh.mDateTime.setTextSize(15);
         vh.mAdditionalInfo.addView(details, new RelativeLayout.LayoutParams(-2, -2));
         info.addView(vh.mAdditionalInfo, new LinearLayout.LayoutParams(-2, -2));
         info.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
@@ -96,9 +129,45 @@ public final class HybridTransport {
         ((ViewGroup.MarginLayoutParams) bottom.getLayoutParams()).leftMargin = 0;
     }
 
-    private void background(Bitmap bitmap) {
-        holder.mControlsVh.mControlBar.setBackdrop(bitmap);
-        holder.mSecondaryControlsVh.mControlBar.setBackdrop(bitmap);
+    // Use the author already present in the metadata. No extra image request.
+    static void bindChannel(TextView subtitle, String author) {
+        if (TextUtils.isEmpty(author) || TextUtils.isEmpty(subtitle.getText())) {
+            subtitle.setCompoundDrawablesRelative(null, null, null, null);
+            return;
+        }
+        float density = subtitle.getResources().getDisplayMetrics().density;
+        String initial = author.substring(0, author.offsetByCodePoints(0, 1));
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setTextAlign(Paint.Align.CENTER);
+        paint.setTextSize(15 * density);
+        paint.setColor(Color.WHITE);
+        GradientDrawable avatar = new GradientDrawable() {
+            @Override public void draw(Canvas canvas) {
+                super.draw(canvas);
+                canvas.drawText(initial, getBounds().exactCenterX(),
+                        getBounds().exactCenterY() - (paint.ascent() + paint.descent()) / 2, paint);
+            }
+        };
+        avatar.setShape(GradientDrawable.OVAL);
+        avatar.setColor(0xff28665e);
+        int size = Math.round(28 * density);
+        avatar.setBounds(0, 0, size, size);
+        subtitle.setCompoundDrawablePadding(Math.round(9 * density));
+        subtitle.setCompoundDrawablesRelative(avatar, null, null, null);
+    }
+
+    void setChapter(CharSequence title) {
+        if (TextUtils.equals(chapter.getText(), title)) return;
+        chapter.setText(title);
+        chapter.setVisibility(TextUtils.isEmpty(title) ? View.GONE : View.VISIBLE);
+        // Keep quality right-aligned even when there is no chapter.
+        ((LinearLayout.LayoutParams) hint.getLayoutParams()).weight = TextUtils.isEmpty(title) ? 1 : 0;
+        info.requestLayout();
+    }
+
+    void setSeeking(boolean seeking) {
+        header.setVisibility(seeking ? View.INVISIBLE : View.VISIBLE);
+        info.setVisibility(seeking ? View.GONE : View.VISIBLE);
     }
 
     // TrackInfoFormatter2 emits the requested speed before the decoder catches up.
@@ -131,12 +200,6 @@ public final class HybridTransport {
     void onOverlay(boolean show) {
         if (show) bar.updateHint(bar.findFocus());
         visible = show;
-        if (show) {
-            feed.start();
-        } else {
-            feed.stop();
-            background(null);
-        }
     }
 
     private static LinearLayout line(View parent) {
@@ -181,22 +244,8 @@ public final class HybridTransport {
     void arrange() {
         int main = holder.mControlsVh.mControlBar.getChildCount();
         int extra = holder.mSecondaryControlsVh.mControlBar.getChildCount();
-        int width = top.getResources().getDisplayMetrics().widthPixels - dp(115);
-        boolean compact = extra > 0 && main + extra <= 8 && dp(62 * (main + extra)) <= width;
-        ViewGroup dock = holder.mSecondaryControlsDock;
-        RelativeLayout target = compact ? top : bottom;
-        if (dock.getParent() != target) {
-            ((ViewGroup) dock.getParent()).removeView(dock);
-            RelativeLayout.LayoutParams params = original;
-            if (compact) {
-                params = new RelativeLayout.LayoutParams(-2, -2);
-                params.addRule(RelativeLayout.END_OF, R.id.controls_dock);
-                params.setMarginStart(main > 0 ? dp(10) : 0);
-            }
-            target.addView(dock, params);
-        }
-        top.setVisibility(main > 0 || compact ? View.VISIBLE : View.GONE);
-        bottom.setVisibility(extra > 0 && !compact ? View.VISIBLE : View.GONE);
+        top.setVisibility(main > 0 ? View.VISIBLE : View.GONE);
+        bottom.setVisibility(extra > 0 ? View.VISIBLE : View.GONE);
         boolean tips = main + extra > 0 && PlayerData.instance(top.getContext()).isTooltipsEnabled();
         hint.setVisibility(tips ? View.VISIBLE : View.GONE);
         bar.updateHint(bar.findFocus());

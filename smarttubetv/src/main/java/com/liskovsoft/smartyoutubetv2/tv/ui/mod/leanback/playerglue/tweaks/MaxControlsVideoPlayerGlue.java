@@ -51,11 +51,11 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
 
                         if (HybridTransport.enabled(viewHolder.view.getContext())) {
                             HybridType.apply(viewHolder.getTitle(), 700);
-                            viewHolder.getTitle().setTextSize(28);
+                            viewHolder.getTitle().setTextSize(20);
                             viewHolder.getTitle().setShadowLayer(7f, 0, 2f, 0x99000000);
                             viewHolder.getSubtitle().setTextColor(0xffe3e8ee);
                             HybridType.apply(viewHolder.getSubtitle(), 500);
-                            viewHolder.getSubtitle().setTextSize(14);
+                            viewHolder.getSubtitle().setTextSize(13);
                             viewHolder.getSubtitle().setSingleLine(false);
                             viewHolder.getSubtitle().setMaxLines(3);
                             viewHolder.getSubtitle().setLineSpacing(0, 1.12f);
@@ -71,6 +71,9 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
                         PlaybackBaseControlGlue<?> glue = (PlaybackBaseControlGlue<?>) obj;
                         viewHolder.getTitle().setText(glue.getTitle());
                         viewHolder.getSubtitle().setText(glue.getSubtitle());
+                        if (HybridTransport.enabled(viewHolder.view.getContext())) {
+                            HybridTransport.bindChannel(viewHolder.getSubtitle(), mVideo == null ? null : mVideo.getAuthor());
+                        }
                         // MOD: add extra title line
                         //viewHolder.getBody().setText(glue.getBody());
                     }
@@ -157,6 +160,10 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
     @Override
     public void setVideo(Video video) {
         mVideo = video;
+        AbstractDetailsDescriptionPresenter.ViewHolder details = getDescriptionViewHolder();
+        if (details != null && HybridTransport.enabled(details.view.getContext())) {
+            HybridTransport.bindChannel(details.getSubtitle(), video == null ? null : video.getAuthor());
+        }
     }
 
     @Override
@@ -199,7 +206,9 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
         if (getTransportViewHolder() != null) { // the chapter title when show seeking ui
             getTransportViewHolder().setSeekPreviewTitle(title);
         }
-        if (getDescriptionViewHolder() != null) { // the chapter title when show full ui
+        if (getTransportViewHolder() != null && getTransportViewHolder().hybrid != null) {
+            getTransportViewHolder().hybrid.setChapter(title);
+        } else if (getDescriptionViewHolder() != null) { // the chapter title when show full ui
             getDescriptionViewHolder().getBody().setText(title);
             getDescriptionViewHolder().getBody().setVisibility(title != null ? View.VISIBLE: View.GONE);
         }

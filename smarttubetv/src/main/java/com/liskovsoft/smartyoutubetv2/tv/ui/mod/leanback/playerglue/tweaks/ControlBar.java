@@ -14,16 +14,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tweaks;
 
 import android.content.Context;
-import com.liskovsoft.smartyoutubetv2.tv.ui.browse.HybridGlass;
-import android.graphics.Bitmap;
-import android.graphics.BitmapShader;
-import android.graphics.Canvas;
-import android.graphics.LinearGradient;
-import android.graphics.Matrix;
-import android.graphics.Paint;
 import android.graphics.Rect;
-import android.graphics.RectF;
-import android.graphics.Shader;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
@@ -40,78 +31,10 @@ class ControlBar extends LinearLayout {
 
     private int mChildMarginFromCenter;
     private boolean[] mGroupBreaks;
-    private Glass glass;
 
     void setGroupBreaks(boolean[] breaks) {
         mGroupBreaks = breaks;
-        if (glass == null) glass = new Glass();
         requestLayout();
-        invalidate();
-    }
-
-    void setBackdrop(Bitmap image) {
-        if (glass == null) glass = new Glass();
-        if (glass.frame == image) {
-            if (image != null && isShown()) invalidate();
-            return;
-        }
-        glass.sample.setShader(image == null ? null :
-                new BitmapShader(image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
-        glass.frame = image;
-        invalidate();
-    }
-
-    // Draw behind the existing children. No wrappers or extra focus targets.
-    private final class Glass {
-        final Paint sample = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        final Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final Paint outline = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final RectF rect = new RectF();
-        final Matrix transform = new Matrix();
-        final int[] position = new int[2];
-        final float density = getResources().getDisplayMetrics().density;
-        Bitmap frame;
-        int height;
-
-        Glass() {
-            sample.setAlpha(255);
-            outline.setStyle(Paint.Style.STROKE);
-            outline.setStrokeWidth(Math.max(1f, 0.75f * density));
-            outline.setColor(HybridGlass.EDGE);
-        }
-
-        void draw(Canvas canvas) {
-            if (getHeight() <= 0) return;
-            if (height != getHeight()) {
-                height = getHeight();
-                shade.setShader(new LinearGradient(0, 0, 0, height,
-                        HybridGlass.GLASS_TOP, HybridGlass.GLASS_BOTTOM, Shader.TileMode.CLAMP));
-            }
-            if (frame != null) {
-                getLocationInWindow(position);
-                transform.setScale((float) getRootView().getWidth() / frame.getWidth(),
-                        (float) getRootView().getHeight() / frame.getHeight());
-                transform.postTranslate(-position[0], -position[1]);
-                sample.getShader().setLocalMatrix(transform);
-            }
-            int first = 0;
-            float radius = 16 * density;
-            float inset = outline.getStrokeWidth() / 2;
-            for (int end = 1; end <= getChildCount(); end++) {
-                if (end < getChildCount() && (end >= mGroupBreaks.length || !mGroupBreaks[end])) continue;
-                rect.set(getChildAt(first).getLeft() - getPaddingLeft() + inset, inset,
-                        getChildAt(end - 1).getRight() + getPaddingRight() - inset, height - inset);
-                if (frame != null) canvas.drawRoundRect(rect, radius, radius, sample);
-                canvas.drawRoundRect(rect, radius, radius, shade);
-                canvas.drawRoundRect(rect, radius, radius, outline);
-                first = end;
-            }
-        }
-    }
-
-    @Override protected void dispatchDraw(Canvas canvas) {
-        if (mGroupBreaks != null) glass.draw(canvas);
-        super.dispatchDraw(canvas);
     }
 
     private void measureGroups(int spec) {

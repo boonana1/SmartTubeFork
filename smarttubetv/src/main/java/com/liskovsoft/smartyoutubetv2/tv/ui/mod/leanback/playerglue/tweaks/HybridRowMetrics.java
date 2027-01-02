@@ -9,9 +9,9 @@ final class HybridRowMetrics {
     HybridRowMetrics(int available, float density, int count, int gaps) {
         int spare = Math.max(0, available - count * Math.round(40 * density));
         int gap = Math.min(Math.round(10 * density), spare / Math.max(1, gaps));
-        pad = Math.min(Math.round(5 * density), (spare - gaps * gap) / (2 * (gaps + 1)));
+        pad = Math.min(Math.round(2 * density), (spare - gaps * gap) / (2 * (gaps + 1)));
         space = 2 * pad + gap;
-        width = Math.min(Math.round(44 * density), (available - 2 * pad - gaps * space) / count);
+        width = Math.min(Math.round(54 * density), (available - 2 * pad - gaps * space) / count);
     }
 
     // Merge adjacent runs only when one is a singleton. Keep the original action order.

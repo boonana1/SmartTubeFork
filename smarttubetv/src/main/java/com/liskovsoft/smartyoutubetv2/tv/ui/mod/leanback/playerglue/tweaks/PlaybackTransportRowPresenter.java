@@ -631,6 +631,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
 
         // MOD: seek ui tweaks
         void setControlsMode(int mode) {
+            if (hybrid != null) hybrid.setSeeking(mode == CONTROLS_MODE_COMPACT);
             switch (mode) {
                 case CONTROLS_MODE_FULL:
                     mControlsVh.view.setVisibility(View.VISIBLE);
