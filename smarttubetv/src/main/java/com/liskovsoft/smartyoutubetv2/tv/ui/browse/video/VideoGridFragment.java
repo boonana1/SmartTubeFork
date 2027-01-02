@@ -136,11 +136,6 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
         dock.addView(heading, params);
     }
 
-    @Override public void onDestroyView() {
-        if (companion != null) companion.cancel();
-        companion = null;
-        super.onDestroyView();
-    }
     private final List<VideoGroup> mPendingUpdates = new ArrayList<>();
     private UriBackgroundManager mBackgroundManager;
     private VideoGroupPresenter mMainPresenter;
@@ -368,6 +363,8 @@ public class VideoGridFragment extends GridFragment implements VideoSection {
 
     @Override
     public void onDestroyView() {
+        if (companion != null) companion.cancel();
+        companion = null;
         Utils.removeCallbacks(mRestoreTask, mShowLoading);
 
         super.onDestroyView();
